@@ -349,7 +349,8 @@ function textSession(tx,mode){const q=[exPassage(tx,mode),...tx.q.map(x=>exQ(x,t
  if(mode==='listen')q.push(exPassage(tx,'read'));return q}
 
 function buildLesson(u,li){let q=[];const fw=u.words.filter(fillable);
- if(li===0){const ws=shuf(u.words);for(let i=0;i<ws.length;i+=4){const ch=ws.slice(i,i+4);ch.forEach(w=>q.push({k:'intro',w}));shuf(ch).forEach(w=>q.push(exWord(w,rnd(['w2ru','ru2w','listen']))))}
+ if(li===0){const ws=shuf(u.words);   // новое слово → сразу задание на него; каждые 3 слова — проверка «по-английски»
+  ws.forEach((w,i)=>{q.push({k:'intro',w});q.push(exWord(w,i%2?'listen':'w2ru'));if(i%3===2)q.push(exWord(rnd(ws.slice(i-2,i+1)),'ru2w'))})
   q.push(...shuf(fw).slice(0,3).map(w=>exFill(w)));q.push(exMatch(u.words));shuf(u.words).slice(0,3).forEach(w=>q.push(exWord(w,'typew')))}
  else if(li===1){q.push({k:'theory',u});shuf(u.gram).forEach(g=>q.push(exGram(g)));shuf(u.ord).slice(0,2).forEach(o=>q.push(exOrder(o,u)))}
  else if(li===2){q=shuf([...u.ord.map(o=>exOrder(o,u)),...shuf(u.ord).slice(0,3).map(exTypeS),...shuf(u.gram).slice(0,3).map(exGram),...shuf(fw).slice(0,3).map(w=>exFill(w,1)),...shuf(u.words).slice(0,2).map(w=>exWord(w,'listen'))])}
