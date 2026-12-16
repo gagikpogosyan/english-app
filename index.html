@@ -34,8 +34,9 @@
 .model small{display:block;font:13px var(--sans)}
 .ref{background:var(--card);border:1px solid var(--line);border-radius:12px;padding:12px 14px;margin:12px 0;font-size:14px}
 .ref b{display:block;margin-bottom:4px}.ref ul{margin:0;padding-left:18px;font-family:var(--serif);font-size:16px}
-.vt{width:100%;border-collapse:collapse;font-size:15px}.vt td{padding:9px 8px;border-bottom:1px solid var(--line)}.vt tr:last-child td{border:0}
-.vt td:nth-child(-n+3){font:500 17px var(--serif)}.vt td:last-child{color:var(--mut);font-size:13px}
+.vt{width:100%;border-collapse:collapse;table-layout:fixed}.vt td{padding:9px 6px 9px 12px;border-bottom:1px solid var(--line);font:500 17px/1.25 var(--serif);overflow-wrap:anywhere;vertical-align:top}.vt tr:last-child td{border:0}
+.vt td small{display:block;font:13px/1.3 var(--sans);margin-top:2px}
+.vt th{font:600 12px var(--sans);color:var(--mut);text-align:left;padding:10px 6px 6px 12px;border-bottom:1px solid var(--line)}
 .badges{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;margin-top:10px}
 .bdg{border:1px solid var(--line);border-radius:12px;padding:10px 6px;text-align:center;font-size:12px;color:var(--mut)}
 .bdg b{display:block;font-size:24px;filter:grayscale(1);opacity:.35}.bdg.on{border-color:var(--mark);background:var(--mark-soft);color:var(--tx)}.bdg.on b{filter:none;opacity:1}
@@ -43,6 +44,8 @@
 *{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
 html,body{margin:0;height:100%;background:var(--bg);color:var(--tx);font:16px/1.45 var(--sans);overscroll-behavior:none;-webkit-user-select:none;user-select:none}
 input,textarea{-webkit-user-select:text;user-select:text}
+body{overflow-wrap:break-word}#view,#lb,.sheet-card{overflow-x:hidden}.prompt span{min-width:0}
+.trn,.match,.grid{grid-template-columns:repeat(2,minmax(0,1fr))!important}.intro .w-en{flex-wrap:wrap}
 button{font:inherit;color:inherit;cursor:pointer}
 :focus-visible{outline:2px solid var(--mark);outline-offset:2px}
 .en{font-family:var(--serif)}
@@ -82,7 +85,7 @@ h2{font:600 24px/1.2 var(--serif);margin:0 0 6px}
 .unit .n{font:500 26px/1 var(--serif);width:32px;color:var(--mut);flex:none}
 .unit.cur .n{color:var(--tx)}
 .unit .b{flex:1;min-width:0}.unit .b b{display:block;font-size:16px}
-.unit .b small{display:block;font-size:13px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.unit .b small{display:block;font-size:13px;line-height:1.35}
 .unit.lock{opacity:.45}
 .unit.cur{background:var(--mark-soft)}
 .trk{display:flex;gap:3px;margin-top:8px}.trk i{flex:1;height:4px;border-radius:2px;background:var(--line)}.trk i.on{background:var(--ink)}.trk i.t.on{background:var(--ok)}
@@ -670,7 +673,8 @@ function dSeg(){return`<div class="seg" style="margin:0 0 12px">${[['w','Сло�
 function vDict(){
  if(dtab==='v'){$('#view').innerHTML=`<header class="top"><div><div class="hello">Справочник</div><h1>Словарь</h1></div><button class="pill" onclick="startDrill('irr')">Тренировать</button></header>${dSeg()}
   <input id="dsr" placeholder="Поиск глагола" style="margin:0 0 10px"><div class="wl"><table class="vt" id="vt"></table></div><small>Нажми на строку — услышишь все три формы.</small>`;
-  const draw=f=>{$('#vt').innerHTML=IRR.filter(x=>!f||(x.v1+x.v2+x.v3+x.ru).toLowerCase().includes(f)).map(x=>`<tr data-say="${esc(x.v1+', '+x.v2.replace(' / ',', ')+', '+x.v3)}"><td>${esc(x.v1)}</td><td>${esc(x.v2)}</td><td>${esc(x.v3)}</td><td>${esc(x.ru)}</td></tr>`).join('')};
+  const draw=f=>{const rows=IRR.filter(x=>!f||(x.v1+x.v2+x.v3+x.ru).toLowerCase().includes(f));
+   $('#vt').innerHTML=`<tr><th>Глагол</th><th>Past Simple</th><th>Participle</th></tr>`+(rows.map(x=>`<tr data-say="${esc(x.v1+', '+x.v2.replace(' / ',', ')+', '+x.v3)}"><td>${esc(x.v1)}<small>${esc(x.ru)}</small></td><td>${esc(x.v2)}</td><td>${esc(x.v3)}</td></tr>`).join('')||'<tr><td colspan="3"><small>Ничего не найдено</small></td></tr>')};
   draw('');$('#dsr').oninput=e=>draw(e.target.value.trim().toLowerCase());return}
  if(dtab==='g'){let h=`<header class="top"><div><div class="hello">Справочник</div><h1>Словарь</h1></div></header>${dSeg()}<p class="mut" style="margin:0 0 10px;font-size:14px">Все правила курса. Закрытые юниты тоже можно читать.</p>`,lvl='';
   UNITS.forEach(u=>{if(u.lvl!==lvl){if(lvl)h+='</div>';lvl=u.lvl;h+=`<div class="toc-h"><b>${lvl}</b><small>${LV[lvl]||''}</small></div><div class="toc">`}
