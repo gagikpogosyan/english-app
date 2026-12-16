@@ -15,4 +15,35 @@ say:[['Меня зовут Гагик.','My name is Gagik || I am Gagik'],['Мн
 talk:[['Tell me about yourself.','Расскажи о себе.','My name is Gagik. I am twenty-five. I work in IT. In my free time I go to the gym.','A1'],['What do you do in IT?','Чем ты занимаешься в IT?','I am a developer. I write code and read a lot of documentation.','A1'],['How often do you go to the gym?','Как часто ты ходишь в спортзал?','I go to the gym three times a week.','A1'],['What video games do you like?','Какие видеоигры ты любишь?','I like strategy games. I usually play with my friends in the evening.','A1'],['What did you do yesterday evening?','Что ты делал вчера вечером?','I worked until seven, then I went to the gym and played a game.','A2'],['What are you learning at the moment?','Что ты сейчас изучаешь?','I am learning English and I am watching videos about programming.','A2'],['How long have you worked in IT?','Как давно ты работаешь в IT?','I have worked in IT for three years.','A2'],['Why do you need English?','Зачем тебе английский?','I need English for my work, because all documentation is in English.','A2'],['What will you do if you have a free day tomorrow?','Что ты будешь делать, если завтра будет свободный день?','If I have a free day, I will sleep longer and meet my friends.','B1']]
 };
 TALK.push(...COACH.talk);
+/* Письмо по теме юнита: [задание, пример ответа] */
+const WRITE={
+u1:['Напиши 3–4 предложения о себе: как тебя зовут, сколько тебе лет, кто ты и как ты себя чувствуешь сегодня. Используй am / is / are.','My name is Gagik. I am twenty-five. I am a developer. Today I am busy, but I am happy.'],
+u2:['Напиши о своей работе и работе друга. Используй a / an и хотя бы одно отрицание.','I am a developer. I am not a designer. My friend is an engineer. He is not a student.'],
+u3:['Опиши свою семью: 3–4 предложения с my, his, her и \'s.','My mother is a teacher. Her name is Anna. My brother is a student. His car is old. My father\'s job is interesting.'],
+u4:['Опиши вещи на своём столе: this / that / these / those.','This is my laptop. These are my headphones. That is a lamp. Those books are old.'],
+u5:['Напиши, во сколько и в какие дни ты делаешь свои дела. Используй at и on.','I get up at seven. I go to the gym on Monday and Friday. I meet my friends on Saturday. I go to bed at midnight.'],
+u6:['Опиши свой обычный день: 4 предложения в Present Simple.','I get up at eight. I work from ten to six. In the evening I go to the gym. I go to bed at midnight.'],
+u7:['Опиши день друга или коллеги: he / she и глагол с -s.','My friend works in IT. He gets up at nine. He doesn\'t like coffee. He plays football on Sundays.'],
+u8:['Что у тебя есть дома из еды? Используй some / any и much / many.','I have some eggs and some bread. I don\'t have any milk. I don\'t eat much sugar. I eat many apples.'],
+u9:['Опиши свою комнату: there is / there are и предлоги места.','There is a big desk in my room. There are two monitors on the desk. There is a lamp next to the bed. There aren\'t any pictures on the wall.'],
+u10:['Что ты умеешь и чего не умеешь делать? Используй can / can\'t.','I can write code. I can drive a car. I can\'t swim very well. I can\'t cook.'],
+u11:['Что происходит вокруг тебя прямо сейчас? Present Continuous.','I am sitting at home. I am learning English. My brother is watching TV. It is raining outside.'],
+u12:['Где ты был вчера и каким был день? Используй was / were.','Yesterday I was at work. I was very busy. In the evening I was at the gym. My friends were at home.'],
+u13:['Что ты делал на прошлых выходных? Past Simple.','Last weekend I met my friends. We walked in the park and played games. On Sunday I slept a lot and watched a film.'],
+u14:['Какие у тебя планы на выходные и на этот год? Используй going to и will.','This weekend I am going to visit my friends. This year I am going to find a new job. I think I will speak English well.'],
+u15:['Сравни два телефона, два языка программирования или две игры.','My new laptop is faster than my old one. Python is easier than C++. This is the best game I know. Summer is better than winter.'],
+u16:['Напиши о своём опыте: что ты уже делал и чего никогда не делал. Present Perfect.','I have been to Moscow. I have never been to London. I have tried sushi. I have never driven a truck.'],
+u17:['Что ты делал вчера в восемь вечера? Что происходило, когда тебе позвонили? Past Continuous.','At eight o\'clock yesterday I was working. When my friend called me, I was cooking dinner. It was raining outside.'],
+u18:['Как долго ты занимаешься тем, что делаешь? Используй for, since и ago.','I have worked in IT for three years. I started learning English two months ago. I have lived in my flat since 2020.'],
+u19:['Дай советы новичку в спортзале или в IT: must / have to / should.','You should drink a lot of water. You have to warm up before training. You must not lift too much at first. You should sleep well.'],
+u20:['Что ты сделаешь, если…? Напиши 3 предложения с if.','If I have time tonight, I will go to the gym. If it rains, I will stay at home. If I learn English, I might find a better job.'],
+u21:['Опиши, где и когда сделаны твои вещи: is made / was made.','My phone was made in China. My laptop was bought last year. This app was created for learning English. Coffee is grown in Brazil.'],
+u22:['Что ты делал раньше и что делаешь теперь? Используй used to и who / which / where.','I used to play football every day. Now I go to the gym. I have a friend who works in IT. This is the city where I was born.']};
+/* Что говорит репетитор в начале каждого урока юнита */
+const TUTOR=['Сегодня новые слова. Сначала прочитай и послушай их в примерах. Потом ты сам будешь вставлять их в предложения и говорить — без вариантов на выбор.',
+ 'Разберём правило. Прочитай объяснение и примеры, потом пиши ответы сам. Если ошибёшься, я покажу, где ошибка, и напомню правило.',
+ 'Теперь говоришь ты. Я даю фразу по-русски — ты говоришь её по-английски. В конце напишешь несколько предложений о себе.',
+ 'Живой текст. Сначала послушай без текста и ответь на вопросы. Потом перескажи его своими словами.',
+ 'Разговор. Я спрашиваю — ты отвечаешь вслух полными предложениями. Потом диалог по ролям.',
+ 'Проверка юнита. Все ответы пишешь сам. Нужно 80% — тогда откроется следующий юнит.'];
 const FOCUS=['be','past','pc','qs','sf'];
