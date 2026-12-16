@@ -138,6 +138,7 @@ h2{font:600 24px/1.2 var(--serif);margin:0 0 6px}
 .prompt.ru{font-family:var(--sans);font-size:26px}
 .say{background:var(--soft);border:0;border-radius:12px;width:44px;height:44px;font-size:18px;flex:none;color:var(--tx)}
 .sent{font:500 22px/1.55 var(--serif);margin:4px 0 22px;padding:2px 0 2px 14px;border-left:3px solid var(--mark)}
+.hl{background:var(--mark-soft);box-shadow:inset 0 -2px 0 var(--mark);padding:0 3px;border-radius:3px}
 .blank{display:inline-block;min-width:70px;border-bottom:2px solid var(--tx);text-align:center;padding:0 4px;background:var(--mark-soft)}
 .opts{display:grid;gap:8px}
 .opt{background:var(--card);border:1.5px solid var(--line);border-radius:12px;padding:14px 16px;font:500 19px/1.3 var(--serif);text-align:left}
@@ -346,6 +347,8 @@ function exWord(w,type){
  if(type==='ru2w')return{k:'choice',key:w.key,kind:'Слово',title:'Как это по-английски?',big:w.ru,opts:shuf([w.en,...others.map(x=>x.en)]),ans:w.en,sayAfter:w.en};
  if(type==='listen')return{k:'choice',key:w.key,kind:'На слух',title:'Что ты слышишь?',listen:w.en,opts:shuf([w.en,...others.map(x=>x.en)]),ans:w.en,note:w.ru};
  return{k:'type',key:w.key,kind:'Письмо',title:'Напиши по-английски',big:w.ru,ans:w.en,sayAfter:w.en}}
+/* новое слово: угадай перевод по примеру (ошибка здесь не считается — это знакомство со словом) */
+function exNew(w){const e=exWord(w,'w2ru');return{...e,kind:'Новое слово',title:w.ex?'Угадай перевод по примеру':'Угадай перевод',sent:w.ex?w.ex.replace(new RegExp('\\b('+reEsc(w.en)+')\\b','i'),'[$1]'):null,say:w.en,free:1,nw:w,sayAfter:w.ex||w.en}}
 function exGram(g){const has=g.q.includes('___');
  return{k:'choice',key:g.key,kind:'Грамматика',title:has?'Выбери правильный вариант':'Выбери ответ',sent:g.q,opts:shuf([g.a,...g.d]),ans:g.a,
   sayAfter:has?g.q.replace('___',g.a).replace(/\s*\([^)]*\)/g,''):g.a}}
@@ -406,7 +409,7 @@ function textSession(tx,mode){const q=[exPassage(tx,mode),...tx.q.map(x=>exQ(x,t
 
 function buildLesson(u,li){let q=[];const fw=u.words.filter(fillable);
  if(li===0){const ws=shuf(u.words);   // новое слово → сразу задание на него; каждые 3 слова — проверка «по-английски»
-  ws.forEach((w,i)=>{if(S.cards!==false&&!(S.srs[w.key]&&S.srs[w.key].b>=3))q.push({k:'intro',w});q.push(exWord(w,i%2?'listen':'w2ru'));if(i%3===2)q.push(exWord(rnd(ws.slice(i-2,i+1)),'ru2w'))})
+  ws.forEach((w,i)=>{if(S.cards!==false&&!(S.srs[w.key]&&S.srs[w.key].b>=3))q.push(exNew(w));q.push(exWord(w,i%2?'listen':'ru2w'));if(i%3===2)q.push(exWord(rnd(ws.slice(i-2,i+1)),'ru2w'))})
   q.push(...shuf(fw).slice(0,3).map(w=>exFill(w)));q.push(exMatch(u.words));shuf(u.words).slice(0,3).forEach(w=>q.push(exWord(w,'typew')))}
  else if(li===1){q.push({k:'theory',u});shuf(u.gram).forEach(g=>q.push(exGram(g)));shuf(u.ord).slice(0,2).forEach(o=>q.push(exOrder(o,u)))}
  else if(li===2){q=shuf([...u.ord.map(o=>exOrder(o,u)),...shuf(u.ord).slice(0,3).map(exTypeS),...shuf(u.gram).slice(0,3).map(exGram),...shuf(fw).slice(0,3).map(w=>exFill(w,1)),...shuf(u.words).slice(0,2).map(w=>exWord(w,'listen'))])}
@@ -448,13 +451,15 @@ function showEx(){stopAll();const e=L.q[L.i],B=$('#lb'),btn=$('#lbtn');$('#lp').
   :`<details class="ctx"${L.text?' open':''}><summary>Текст «${esc(e.ctx.tx.t)}»</summary>${passageHTML(e.ctx.tx,'small')}</details>`;
  if(e.listen)h+=`<div class="listen"><button class="say lbig" data-say="${esc(e.listen)}" aria-label="Слушать">▶</button><button class="say lslow" data-slow="1" data-say="${esc(e.listen)}" aria-label="Медленно">0.6×</button></div>`;
  if(e.big)h+=`<div class="prompt ${lc(e.big)}"><span>${esc(e.big)}</span>${e.say?`<button class="say" data-say="${esc(e.say)}" aria-label="Озвучить">🔊</button>`:''}</div>`;
- if(e.sent)h+=`<div class="sent">${esc(e.sent).replace('___','<span class="blank" id="blank">&nbsp;</span>')}</div>`;
+ if(e.sent)h+=`<div class="sent">${esc(e.sent).replace('___','<span class="blank" id="blank">&nbsp;</span>').replace(/\[(.+?)\]/,'<span class="hl">$1</span>')}</div>`;
  if(e.hint)h+=`<div class="hint">${esc(e.hint)}</div>`;
  if(e.k==='choice')h+=`<div class="opts ${e.tf?'tf':''}">${e.opts.map((o,i)=>`<button class="opt ${lc(o)}" data-i="${i}">${esc(o)}</button>`).join('')}</div>`;
  if(e.k==='order')h+=`<div class="ans-line" id="al"></div><div class="bank" id="bank">${e.tiles.map((t,i)=>`<button class="tile" data-i="${i}">${esc(t)}</button>`).join('')}</div>`;
+ if(e.nw)h+=`<button class="lnk" id="know" style="margin-top:14px">Я знаю это слово — убрать из урока</button>`;
  if(e.k==='type')h+=`<textarea id="ti" rows="${e.long?3:1}" autocapitalize="off" autocorrect="off" autocomplete="off" spellcheck="false" placeholder="Пиши по-английски…"></textarea>`;
  B.innerHTML=h;
  if(e.say)speak(e.say);if(e.listen)speak(e.listen);
+ if(e.nw)$('#know').onclick=()=>{S.srs[e.nw.key]={b:3,d:today()+INT[3]};save();const k=e.nw.key;L.q=L.q.filter((x,j)=>j<=L.i||x.key!==k);toast('Слово убрано из урока');next()};
  const cp=$('#ctxp');if(cp)cp.onclick=()=>{const i=cp.querySelector('i');if(i.textContent==='■'){stopAll();i.textContent='▶';return}i.textContent='■';playSeq(e.ctx.tx.s.map(s=>s.en),0,false,null,()=>{i.textContent='▶'})};
  const ps=$('#psg');if(ps)ps.onclick=ev=>{const p=ev.target.closest('p');if(p){speak(e.ctx.tx.s[+p.dataset.i].en);p.classList.toggle('show')}};
  if(e.k==='choice')B.querySelectorAll('.opt').forEach(b=>b.onclick=()=>{if(L.st.checked)return;B.querySelectorAll('.opt').forEach(x=>x.classList.remove('sel'));b.classList.add('sel');L.st.sel=e.opts[+b.dataset.i];const bl=$('#blank');if(bl)bl.textContent=L.st.sel;btn.disabled=false});
@@ -548,8 +553,10 @@ function check(){const e=L.q[L.i];if(L.st.checked)return;L.st.checked=true;
  if(e.k==='choice')$('#lb').querySelectorAll('.opt').forEach(b=>{const v=e.opts[+b.dataset.i];if(v===e.ans)b.classList.add('ok');else if(b.classList.contains('sel'))b.classList.add('bad')});
  if(e.k==='type')$('#ti').disabled=true;
  if(L.place){(L.pr[e.pt]=L.pr[e.pt]||[]).push(ok)}
- else if(!e.retry){grade(e.key,ok)}
- if(!e.retry){L.done++;if(ok)L.ok++}
+ else if(!e.retry&&!e.free){grade(e.key,ok)}
+ if(!e.retry&&!e.free){L.done++;if(ok)L.ok++}
+ if(e.free){if($('#know'))$('#know').remove();sfx(ok);if(e.sayAfter)speak(e.sayAfter);
+  setFb(ok?'ok':'bad',ok?'Угадал':'Это слово значит',`${esc(e.nw.en)} — ${esc(e.nw.ru)}`);const b=$('#lbtn');b.textContent='Дальше';b.disabled=false;b.className='btn '+(ok?'ok':'bad');b.onclick=next;return}
  if(ok){L.xp+=L.test?2:1;sfx(true)}else{sfx(false);if(!L.test&&(e.retry||0)<2)L.q.push({...e,retry:(e.retry||0)+1,opts:e.opts&&!e.tf?shuf(e.opts):e.opts,tiles:e.tiles&&shuf(e.tiles)})}
  if(e.sayAfter)speak(e.sayAfter);
  setFb(ok?'ok':'bad',ok?rnd(['Верно','Правильно','Точно','Так и есть']):'Правильный ответ',ok?esc(e.note||''):esc(e.ans.split(' || ')[0]));
