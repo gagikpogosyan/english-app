@@ -1,6 +1,7 @@
 // Тест на уровень: адаптивный (как компьютерные тесты Cambridge / EF SET), от A1 до C1.
-// Первый вопрос — уровня A2/B1. Ответил верно — следующий сложнее, ошибся — проще; шаг постепенно уменьшается,
-// и сложность сходится к границе, где человек отвечает примерно наполовину. Эта граница и есть уровень.
+// После каждого ответа уровень пересчитывается по всем ответам сразу (метод максимального правдоподобия, как в IRT),
+// с поправкой на угадывание: из 4 вариантов четверть угадывается наугад, а «Не знаю» угадыванием не бывает.
+// Следующий вопрос — того уровня, где сейчас оценка. Уровень освоен, если его темы знаешь примерно на 2/3.
 // Задания A1–B1 берутся из юнитов курса, B2 и C1 — из банка ниже (уровни выше программы курса).
 'use strict';
 // [предложение с ___, верный ответ, 'неверные|варианты']
@@ -53,7 +54,12 @@ const PL_L={B2:[
  ['No sooner had I sat down than the phone rang.','Едва я сел, как зазвонил телефон','Я сел только после звонка телефона|Телефон не звонил, пока я сидел|Я сел, потому что зазвонил телефон']]};
 const plGram=(x,lvl,bd)=>({k:'choice',key:null,kind:`Тест на уровень: ${lvl}, грамматика и лексика`,title:'Выбери правильный вариант',sent:x[0],opts:shuf([x[1],...x[2].split('|')]),ans:x[1],bd,lv:lvl});
 const plListen=(x,lvl,bd)=>({k:'choice',key:null,kind:`Тест на уровень: ${lvl}, на слух`,title:'Послушай и выбери смысл фразы',listen:x[0],opts:shuf([x[1],...x[2].split('|')]),ans:x[1],bd,lv:lvl,ru:1});
-const PL_LV=['A1','A2','B1','B2','C1'],PL_N=30;
+const PL_LV=['A1','A2','B1','B2','C1'],PL_N=30,PL_IDK='Не знаю',PL_M=.4;
+const plSig=x=>1/(1+Math.exp(-x));
+/* оценка уровня по всем ответам: θ = L значит «темы уровня L знаешь наполовину» */
+function plEst(h){const ni=h.filter(x=>x.idk).length,nw=h.filter(x=>!x.ok&&!x.idk).length,r=Math.min(.9,(ni+.5)/(ni+nw+1));let best=-1e9,bt=1.5;
+ for(let t=-1.5;t<=5.5;t+=.05){let ll=-((t-1.5)**2)/4.5;for(const x of h){const k=plSig(1.7*(t-x.lv));ll+=Math.log(x.ok?k+(1-k)*(1-r)/4:x.idk?(1-k)*r:(1-k)*(1-r)*.75)}if(ll>best){best=ll;bt=t}}
+ return bt}
 const PL_BANDS=[{lvl:'A1',a:0,z:10},{lvl:'A2',a:11,z:15},{lvl:'B1',a:16,z:21},{lvl:'B2',a:22,z:26},{lvl:'C1',a:27,z:31}];
 /* одно задание нужного уровня: грамматика, слово или аудирование, без повторов */
 function plItem(lv,used){for(let t=0;t<30;t++){let it;const r=Math.random();
@@ -62,22 +68,22 @@ function plItem(lv,used){for(let t=0;t<30;t++){let it;const r=Math.random();
    else{const w=rnd(u.words),m=r<.82?'ru2w':'listen';it={...exWord(w,m),key:null,pt:u.ui,sayAfter:null,note:'',kind:m==='listen'?'На слух':'Слова'}}}
   else{const L2=PL_LV[lv];if(r<.85)it={...plGram(rnd(lv===3?PL_B2:PL_C1),L2,lv),kind:'Грамматика и лексика'};else it={...plListen(rnd(PL_L[L2]),L2,lv),kind:'На слух'}}
   const id=lv+'|'+(it.sent||it.listen||it.ans||'')+'|'+it.ans;if(used.has(id))continue;used.add(id);
-  it.bd=lv;it.kind='Тест на уровень · '+it.kind;return it}
+  it.bd=lv;it.kind='Тест на уровень · '+it.kind;if(it.opts)it.opts=[...it.opts,PL_IDK];return it}
  return null}
 function plStart(){L_PL={th:1.5,st:1,used:new Set(),hist:[]};
- return[{k:'sec',kind:'Тест на уровень',n:'Определим твой уровень',d:'Около 30 вопросов, 6–8 минут, уровни от A1 до C1 вперемешку. Тест подстраивается под тебя: ответил верно — следующий вопрос сложнее, ошибся — проще. Не знаешь ответ — выбирай наугад, это нормально.'},
+ return[{k:'sec',kind:'Тест на уровень',n:'Определим твой уровень',d:'Около 30 вопросов, 6–8 минут, уровни от A1 до C1 вперемешку. Тест подстраивается под тебя: ответил верно — следующий вопрос сложнее, ошибся — проще. Не знаешь ответ — нажми «Не знаю», не угадывай: так уровень определится точнее.'},
   plItem(2,L_PL.used),{k:'gate'}]}
 let L_PL=null;
 /* после каждого ответа: двигаем сложность и решаем, что дальше */
 function plGate(){const P=L_PL,h=P.hist,last=h[h.length-1];if(!last)return;
- P.th=Math.max(-.7,Math.min(4.7,P.th+(last.ok?P.st:-P.st)));P.st=Math.max(.35,P.st*.8);last.th=P.th;
+ P.th=plEst(h);last.th=P.th;
  const lowStop=h.length>=10&&h.slice(-6).every(x=>x.lv===0)&&h.slice(-6).filter(x=>x.ok).length<=1;
  if(h.length>=PL_N||lowStop){L.q.splice(L.i+1);return}
  const lv=Math.max(0,Math.min(4,Math.round(P.th))),it=plItem(lv,P.used)||(lv>0&&plItem(lv-1,P.used));if(!it){L.q.splice(L.i+1);return}
  L.q.push(it,{k:'gate'})}
-/* итог: граница, где отвечаешь наполовину, — это уровень; освоенный уровень = на ступень ниже границы */
-function plResult(pr){const h=L_PL.hist,tail=h.slice(-10),th=tail.reduce((a,x)=>a+x.th,0)/tail.length;
- const m=Math.max(-1,Math.min(4,Math.floor(th)));
+/* итог: освоен уровень, темы которого знаешь хотя бы на ~2/3 */
+function plResult(pr){const h=L_PL.hist,th=plEst(h);
+ const m=Math.max(-1,Math.min(4,Math.floor(th-PL_M)));
  const per=PL_LV.map((l,i)=>{const xs=h.filter(x=>x.lv===i);return[l,xs.filter(x=>x.ok).length,xs.length]}).filter(x=>x[2]);
  let start=UNITS.length;
  if(m<4){const f=PL_BANDS[m+1];start=f.a;for(let u=f.a;u<=f.z;u++){const r=pr[u];if(!r||!r.every(Boolean)){start=u;break}}}

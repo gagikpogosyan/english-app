@@ -777,7 +777,7 @@ function check(){const e=L.q[L.i];if(L.st.checked)return;L.st.checked=true;
  if(!ok&&e.k==='type'&&given&&!/Грамматика|Дрилл/.test(e.kind||'')){const t=e.ans.split(' || ').map(a=>typoOf(a,given)).find(Boolean);if(t){ok=true;e.note=`Засчитано, но есть опечатка — пишется «${t}»`}}
  if(e.k==='choice')$('#lb').querySelectorAll('.opt').forEach(b=>{const v=e.opts[+b.dataset.i];if(v===e.ans)b.classList.add('ok');else if(b.classList.contains('sel'))b.classList.add('bad')});
  if(e.k==='type')$('#ti').disabled=true;
- if(L.place){if(e.pt!==undefined)(L.pr[e.pt]=L.pr[e.pt]||[]).push(ok);if(e.bd!==undefined&&L_PL)L_PL.hist.push({lv:e.bd,ok:!!ok})}
+ if(L.place){if(e.pt!==undefined)(L.pr[e.pt]=L.pr[e.pt]||[]).push(ok);if(e.bd!==undefined&&L_PL)L_PL.hist.push({lv:e.bd,ok:!!ok,idk:given===PL_IDK})}
  else if(!e.retry&&!e.free){grade(e.key,ok)}
  if(!e.retry&&!e.free){L.done++;if(ok)L.ok++}
  if(e.free){if($('#know'))$('#know').remove();sfx(ok);if(e.sayAfter)speak(e.sayAfter);
@@ -824,10 +824,13 @@ function finish(){stopAll();const acc=L.done?Math.round(L.ok/L.done*100):100;let
 /* тест на уровень — адаптивный, от A1 до C1 (логика и банк заданий в place.js) */
 function startPlacement(){startLesson({q:plStart(),place:1,test:1,pr:{},bd:{}})}
 function applyPlacement(pr){const R=plResult(pr),start=R.start;
+ /* повторный тест: юниты, засчитанные прошлым тестом (а не пройденные самому), снова открываются для прохождения */
+ BLOCKS.forEach(b=>{if(b.a>=start&&UNITS.slice(b.a,b.z+1).every(u=>U(u.id).placed)&&S.cp&&S.cp[b.i]===80)delete S.cp[b.i]});
+ for(let i=start;i<UNITS.length;i++){const s=U(UNITS[i].id);if(s.placed){s.l=s.l.map(()=>0);s.best=0;delete s.placed}}
  for(let i=0;i<start;i++){const s=U(UNITS[i].id);if(s.best<80){s.l=s.l.map(()=>1);s.best=80;s.placed=1}}
  BLOCKS.forEach(b=>{if(b.z<start){S.cp=S.cp||{};if(cpBest(b.i)<80)S.cp[b.i]=80}});
  S.placed=start;S.plv=R.label;S.pbeg=R.m<0;S.plb=R.per;save();
- const pos=Math.max(0,Math.min(100,(R.th+.5)/5*100));
+ const pos=Math.max(0,Math.min(100,(R.th-PL_M)/5*100));
  const tbl=`</p><div class="plscale">${PL_LV.map(l=>`<span class="l-${l}">${l}</span>`).join('')}<i style="left:${pos}%"></i></div>
  <div class="secs">${R.per.map(([l,o,n])=>`<div class="l-${l}"><span>Вопросы ${l}</span><b>${o} из ${n}</b></div>`).join('')}</div><p class="mut">`;
  let t;
