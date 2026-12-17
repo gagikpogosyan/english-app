@@ -822,6 +822,12 @@ function finish(){stopAll();const acc=L.done?Math.round(L.ok/L.done*100):100;let
 /* ===== тест на уровень: по 2 вопроса на каждый юнит, уже известные юниты засчитываются ===== */
 /* тест на уровень: 44 вопроса — по каждому юниту одно задание на грамматику и одно на слова (через одно — на слух) */
 /* тест на уровень — адаптивный, от A1 до C1 (логика и банк заданий в place.js) */
+/* сброс результата теста: снимаем юниты и контрольные, которые засчитал тест; пройденное самим остаётся */
+function resetPlacement(){if(!confirm('Сбросить результат теста на уровень? Юниты, которые засчитал тест, снова станут непройденными. То, что ты прошёл сам, XP и серия останутся.'))return;
+ BLOCKS.forEach(b=>{if(UNITS.slice(b.a,b.z+1).every(u=>U(u.id).placed)&&S.cp&&S.cp[b.i]===80)delete S.cp[b.i]});
+ UNITS.forEach(u=>{const s=U(u.id);if(s.placed){s.l=s.l.map(()=>0);s.best=0;delete s.placed}});
+ delete S.placed;delete S.plv;delete S.pbeg;delete S.plb;save();render();
+ if(confirm('Результат сброшен. Пройти тест сейчас?'))startPlacement()}
 function startPlacement(){startLesson({q:plStart(),place:1,test:1,pr:{},bd:{}})}
 function applyPlacement(pr){const R=plResult(pr),start=R.start;
  /* повторный тест: юниты, засчитанные прошлым тестом (а не пройденные самому), снова открываются для прохождения */
@@ -1067,7 +1073,7 @@ function vMe(){const keys=Object.keys(S.srs).filter(item);const words=keys.filte
  <div class="card"><b>XP за неделю</b><div class="bars">${ds.map(d=>`<div><small>${d[1]||''}</small><i class="${d[1]?(d[1]>=S.goal?'g':''):'z'}" style="height:${Math.max(3,d[1]/mx*86)}px"></i><small class="mut">${d[0]}</small></div>`).join('')}</div><small>жёлтым — дни, когда цель выполнена</small></div>
  <div class="card"><b>Цель на день</b><div class="seg">${[10,20,30,50].map(g=>`<button class="${S.goal===g?'on':''}" onclick="S.goal=${g};save();render()">${g} XP</button>`).join('')}</div><small style="display:block;margin-top:8px">${{10:'Лёгкая, около 5 минут',20:'Обычная, около 10 минут',30:'Серьёзная, около 15 минут',50:'Интенсив, около 25 минут'}[S.goal]||''}</small></div>
  <div class="card switch"><div><b>Задания с микрофоном</b><small style="display:block">${SR?'Проверка произношения':'Этот браузер не умеет распознавать речь — будет «слушай и повторяй»'}</small></div><button class="tg ${canMic()?'on':''}" aria-label="Микрофон" onclick="S.mic=S.mic===false;save();render()"></button></div>
- <div class="card"><b>Тест на уровень</b><small style="display:block;margin:4px 0 10px">Адаптивный, от A1 до C1: около 30 вопросов, сложность подстраивается под ответы. Темы, которые ты знаешь, засчитаются, и курс продолжится с первой незнакомой. Пройденные юниты не сбрасываются.</small><button class="btn g" onclick="startPlacement()">Пройти тест</button></div>
+ <div class="card"><b>Тест на уровень</b><small style="display:block;margin:4px 0 10px">Адаптивный, от A1 до C1: около 30 вопросов, сложность подстраивается под ответы. Темы, которые ты знаешь, засчитаются, и курс продолжится с первой незнакомой. Пройденные юниты не сбрасываются.</small>${S.plv?`<p style="margin:0 0 10px">Твой результат: <b>${S.pbeg?'начальный (A1)':esc(S.plv)}</b>${UNITS.some(u=>U(u.id).placed)?`, засчитано юнитов: ${UNITS.filter(u=>U(u.id).placed).length}`:''}</p>`:''}<button class="btn g" onclick="startPlacement()">Пройти тест${S.plv?' заново':''}</button>${S.plv?`<button class="btn" style="margin-top:8px" onclick="resetPlacement()">Сбросить результат теста</button>`:''}</div>
  <div class="card"><b>Голос</b><small style="display:block">Скорость озвучки</small><div class="seg">${[[.8,'Медленнее'],[1,'Обычно'],[1.15,'Быстрее']].map(r=>`<button class="${(S.rate||1)===r[0]?'on':''}" onclick="S.rate=${r[0]};save();render();speak('This is how I speak.')">${r[1]}</button>`).join('')}</div>
  <small style="display:block;margin-top:10px">Голос диктора</small><select id="vsel" onchange="S.voice=this.value;save();pickVoice();speak('Hello! This is my voice.')">${voiceOpts()}</select>
  <details class="ctx" style="margin:10px 0 0"><summary>Как поставить живой голос на iPhone</summary><p style="font-size:14px;margin:8px 0 0">Настройки → Универсальный доступ → Устный контент → Голоса → Английский. Скачай голос с пометкой «улучшенный» или Premium — например Ava, Zoe или Evan. Потом закрой и открой приложение и выбери голос в этом списке.</p></details>
