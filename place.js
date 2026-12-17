@@ -1,7 +1,7 @@
-// Тест на уровень: адаптивный, от A1 до C1.
-// Блоки идут по возрастанию сложности. После каждого блока — «ворота»: если блок решён меньше чем на 60%,
-// тест заканчивается (дальше будет только сложнее), иначе добавляется следующий блок.
-// Блок A1–B1 строится из заданий юнитов курса, B2 и C1 — из банка ниже (уровни выше программы курса).
+// Тест на уровень: адаптивный (как компьютерные тесты Cambridge / EF SET), от A1 до C1.
+// Первый вопрос — уровня A2/B1. Ответил верно — следующий сложнее, ошибся — проще; шаг постепенно уменьшается,
+// и сложность сходится к границе, где человек отвечает примерно наполовину. Эта граница и есть уровень.
+// Задания A1–B1 берутся из юнитов курса, B2 и C1 — из банка ниже (уровни выше программы курса).
 'use strict';
 // [предложение с ___, верный ответ, 'неверные|варианты']
 const PL_B2=[
@@ -53,28 +53,32 @@ const PL_L={B2:[
  ['No sooner had I sat down than the phone rang.','Едва я сел, как зазвонил телефон','Я сел только после звонка телефона|Телефон не звонил, пока я сидел|Я сел, потому что зазвонил телефон']]};
 const plGram=(x,lvl,bd)=>({k:'choice',key:null,kind:`Тест на уровень: ${lvl}, грамматика и лексика`,title:'Выбери правильный вариант',sent:x[0],opts:shuf([x[1],...x[2].split('|')]),ans:x[1],bd,lv:lvl});
 const plListen=(x,lvl,bd)=>({k:'choice',key:null,kind:`Тест на уровень: ${lvl}, на слух`,title:'Послушай и выбери смысл фразы',listen:x[0],opts:shuf([x[1],...x[2].split('|')]),ans:x[1],bd,lv:lvl,ru:1});
-/* блоки теста: A1 (юниты 1–11), A2 (12–16), B1 (17–22), B2, C1 */
+const PL_LV=['A1','A2','B1','B2','C1'],PL_N=30;
 const PL_BANDS=[{lvl:'A1',a:0,z:10},{lvl:'A2',a:11,z:15},{lvl:'B1',a:16,z:21},{lvl:'B2'},{lvl:'C1'}];
-function plBand(i){const b=PL_BANDS[i],q=[];
- if(b.a!==undefined){const us=UNITS.slice(b.a,b.z+1);
-  us.forEach(u=>q.push({...exGram(rnd(u.gram)),key:null,pt:u.ui,bd:i,kind:`Тест на уровень: ${b.lvl}, грамматика`,sayAfter:null}));
-  const ws=shuf(us.flatMap(u=>u.words)),nw=i===0?3:2;
-  ws.slice(0,nw).forEach((w,j)=>q.push({...exWord(w,j===nw-1?'listen':'ru2w'),key:null,bd:i,kind:`Тест на уровень: ${b.lvl}, ${j===nw-1?'на слух':'слова'}`,sayAfter:null,note:''}));
-  return q}
- const bank=b.lvl==='B2'?PL_B2:PL_C1;
- return[...shuf(bank).slice(0,6).map(x=>plGram(x,b.lvl,i)),...shuf(PL_L[b.lvl]).slice(0,2).map(x=>plListen(x,b.lvl,i))]}
-/* A1 идёт с короткой проверкой после 6 заданий: если почти всё мимо — не мучаем человека остальными */
-function plStart(){const a1=plBand(0),first=a1.slice(0,6),rest=a1.slice(6);
- return[{k:'sec',kind:'Тест на уровень',n:'Определим твой уровень',d:'От A1 до C1. Задания постепенно усложняются, а тест сам заканчивается, когда они становятся слишком трудными — поэтому вопросов от 6 до 46. Не знаешь ответ — выбирай наугад, это нормально.'},
-  ...first,{k:'gate',bd:0,soft:1,more:rest},...rest,{k:'gate',bd:0}]}
-/* ворота: решаем, продолжать ли */
-function plGate(e){const r=L.bd[e.bd]||[0,0],p=r[1]?r[0]/r[1]:0;
- if(e.soft){if(r[0]<=1){L.q.splice(L.i+1);L.stop=PL_BANDS[0].lvl}return}
- if(p<.6||e.bd+1>=PL_BANDS.length){L.q.splice(L.i+1);return}
- const nb=e.bd+1;L.q.push({k:'sec',kind:'Тест на уровень',n:`Уровень ${PL_BANDS[nb].lvl}`,d:nb>=3?'Дальше задания выше программы курса — проверим, насколько хорошо ты знаешь английский.':'Хорошо идёшь. Задания становятся сложнее.'},...plBand(nb),{k:'gate',bd:nb})}
-/* итог: уровень и место старта */
-function plResult(pr,bd){const pc=i=>{const r=bd[i];return r&&r[1]?r[0]/r[1]:null};let lvl=-1;
- for(let i=0;i<PL_BANDS.length;i++){const p=pc(i);if(p!==null&&p>=.7)lvl=i;else break}
+/* одно задание нужного уровня: грамматика, слово или аудирование, без повторов */
+function plItem(lv,used){for(let t=0;t<30;t++){let it;const r=Math.random();
+  if(lv<3){const b=PL_BANDS[lv],u=UNITS[b.a+Math.floor(Math.random()*(b.z-b.a+1))];
+   if(r<.6){const g=rnd(u.gram);it={...exGram(g),key:null,pt:u.ui,sayAfter:null,kind:'Грамматика'}}
+   else{const w=rnd(u.words),m=r<.82?'ru2w':'listen';it={...exWord(w,m),key:null,pt:u.ui,sayAfter:null,note:'',kind:m==='listen'?'На слух':'Слова'}}}
+  else{const L2=PL_LV[lv];if(r<.75)it={...plGram(rnd(lv===3?PL_B2:PL_C1),L2,lv),kind:'Грамматика и лексика'};else it={...plListen(rnd(PL_L[L2]),L2,lv),kind:'На слух'}}
+  const id=lv+'|'+(it.sent||it.listen||it.ans||'')+'|'+it.ans;if(used.has(id))continue;used.add(id);
+  it.bd=lv;it.kind='Тест на уровень · '+it.kind;return it}
+ return null}
+function plStart(){L_PL={th:1.5,st:1,used:new Set(),hist:[]};
+ return[{k:'sec',kind:'Тест на уровень',n:'Определим твой уровень',d:'Около 30 вопросов, 6–8 минут, уровни от A1 до C1 вперемешку. Тест подстраивается под тебя: ответил верно — следующий вопрос сложнее, ошибся — проще. Не знаешь ответ — выбирай наугад, это нормально.'},
+  plItem(2,L_PL.used),{k:'gate'}]}
+let L_PL=null;
+/* после каждого ответа: двигаем сложность и решаем, что дальше */
+function plGate(){const P=L_PL,h=P.hist,last=h[h.length-1];if(!last)return;
+ P.th=Math.max(-.7,Math.min(4.7,P.th+(last.ok?P.st:-P.st)));P.st=Math.max(.35,P.st*.8);last.th=P.th;
+ const lowStop=h.length>=10&&h.slice(-6).every(x=>x.lv===0)&&h.slice(-6).filter(x=>x.ok).length<=1;
+ if(h.length>=PL_N||lowStop){L.q.splice(L.i+1);return}
+ const lv=Math.max(0,Math.min(4,Math.round(P.th))),it=plItem(lv,P.used)||(lv>0&&plItem(lv-1,P.used));if(!it){L.q.splice(L.i+1);return}
+ L.q.push(it,{k:'gate'})}
+/* итог: граница, где отвечаешь наполовину, — это уровень; освоенный уровень = на ступень ниже границы */
+function plResult(pr){const h=L_PL.hist,tail=h.slice(-10),th=tail.reduce((a,x)=>a+x.th,0)/tail.length;
+ const m=Math.max(-1,Math.min(4,Math.floor(th)));
+ const per=PL_LV.map((l,i)=>{const xs=h.filter(x=>x.lv===i);return[l,xs.filter(x=>x.ok).length,xs.length]}).filter(x=>x[2]);
  let start=UNITS.length;
- if(lvl<2){const f=PL_BANDS[lvl+1];start=f.a;for(let u=f.a;u<=f.z;u++){const r=pr[u];if(!r||!r[0]){start=u;break}}}
- return{lvl,start,label:lvl<0?'A1':PL_BANDS[lvl].lvl,bands:PL_BANDS.map((b,i)=>[b.lvl,pc(i)]).filter(x=>x[1]!==null)}}
+ if(m<2){const f=PL_BANDS[m+1];start=f.a;for(let u=f.a;u<=f.z;u++){const r=pr[u];if(!r||!r.every(Boolean)){start=u;break}}}
+ return{m,th,start,label:m<0?'A1':PL_LV[m],per}}
