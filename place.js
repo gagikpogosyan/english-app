@@ -54,13 +54,13 @@ const PL_L={B2:[
 const plGram=(x,lvl,bd)=>({k:'choice',key:null,kind:`Тест на уровень: ${lvl}, грамматика и лексика`,title:'Выбери правильный вариант',sent:x[0],opts:shuf([x[1],...x[2].split('|')]),ans:x[1],bd,lv:lvl});
 const plListen=(x,lvl,bd)=>({k:'choice',key:null,kind:`Тест на уровень: ${lvl}, на слух`,title:'Послушай и выбери смысл фразы',listen:x[0],opts:shuf([x[1],...x[2].split('|')]),ans:x[1],bd,lv:lvl,ru:1});
 const PL_LV=['A1','A2','B1','B2','C1'],PL_N=30;
-const PL_BANDS=[{lvl:'A1',a:0,z:10},{lvl:'A2',a:11,z:15},{lvl:'B1',a:16,z:21},{lvl:'B2'},{lvl:'C1'}];
+const PL_BANDS=[{lvl:'A1',a:0,z:10},{lvl:'A2',a:11,z:15},{lvl:'B1',a:16,z:21},{lvl:'B2',a:22,z:26},{lvl:'C1',a:27,z:31}];
 /* одно задание нужного уровня: грамматика, слово или аудирование, без повторов */
 function plItem(lv,used){for(let t=0;t<30;t++){let it;const r=Math.random();
-  if(lv<3){const b=PL_BANDS[lv],u=UNITS[b.a+Math.floor(Math.random()*(b.z-b.a+1))];
-   if(r<.6){const g=rnd(u.gram);it={...exGram(g),key:null,pt:u.ui,sayAfter:null,kind:'Грамматика'}}
+  if(lv<3||r<.5){const b=PL_BANDS[lv],u=UNITS[b.a+Math.floor(Math.random()*(b.z-b.a+1))];
+   if(r<.6&&lv<3||r<.3){const g=rnd(u.gram);it={...exGram(g),key:null,pt:u.ui,sayAfter:null,kind:'Грамматика'}}
    else{const w=rnd(u.words),m=r<.82?'ru2w':'listen';it={...exWord(w,m),key:null,pt:u.ui,sayAfter:null,note:'',kind:m==='listen'?'На слух':'Слова'}}}
-  else{const L2=PL_LV[lv];if(r<.75)it={...plGram(rnd(lv===3?PL_B2:PL_C1),L2,lv),kind:'Грамматика и лексика'};else it={...plListen(rnd(PL_L[L2]),L2,lv),kind:'На слух'}}
+  else{const L2=PL_LV[lv];if(r<.85)it={...plGram(rnd(lv===3?PL_B2:PL_C1),L2,lv),kind:'Грамматика и лексика'};else it={...plListen(rnd(PL_L[L2]),L2,lv),kind:'На слух'}}
   const id=lv+'|'+(it.sent||it.listen||it.ans||'')+'|'+it.ans;if(used.has(id))continue;used.add(id);
   it.bd=lv;it.kind='Тест на уровень · '+it.kind;return it}
  return null}
@@ -80,5 +80,5 @@ function plResult(pr){const h=L_PL.hist,tail=h.slice(-10),th=tail.reduce((a,x)=>
  const m=Math.max(-1,Math.min(4,Math.floor(th)));
  const per=PL_LV.map((l,i)=>{const xs=h.filter(x=>x.lv===i);return[l,xs.filter(x=>x.ok).length,xs.length]}).filter(x=>x[2]);
  let start=UNITS.length;
- if(m<2){const f=PL_BANDS[m+1];start=f.a;for(let u=f.a;u<=f.z;u++){const r=pr[u];if(!r||!r.every(Boolean)){start=u;break}}}
+ if(m<4){const f=PL_BANDS[m+1];start=f.a;for(let u=f.a;u<=f.z;u++){const r=pr[u];if(!r||!r.every(Boolean)){start=u;break}}}
  return{m,th,start,label:m<0?'A1':PL_LV[m],per}}

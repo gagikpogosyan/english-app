@@ -260,10 +260,10 @@ input{width:100%;background:var(--card);border:1.5px solid var(--line);color:var
 .vex{display:block;font:italic 15px/1.4 var(--serif);color:var(--mut);margin-top:3px}
 .wr small{display:block}
 /* учебник: цвет уровня, модули, контрольные, экзамены */
-:root{--A1:#2f7d6d;--A2:#2d5fa8;--B1:#a3403a}
-@media (prefers-color-scheme:dark){:root:not([data-theme=light]){--A1:#5fb7a3;--A2:#7fa8e6;--B1:#e3837b}}
-:root[data-theme=dark]{--A1:#5fb7a3;--A2:#7fa8e6;--B1:#e3837b}
-.l-A1{--lv:var(--A1)}.l-A2{--lv:var(--A2)}.l-B1{--lv:var(--B1)}.l-B2{--lv:#7b4a9e}.l-C1{--lv:#4a4a52}
+:root{--A1:#2f7d6d;--A2:#2d5fa8;--B1:#a3403a;--B2:#7b4a9e;--C1:#3d4250}
+@media (prefers-color-scheme:dark){:root:not([data-theme=light]){--A1:#5fb7a3;--A2:#7fa8e6;--B1:#e3837b;--B2:#b894e0;--C1:#b8bcc8}}
+:root[data-theme=dark]{--A1:#5fb7a3;--A2:#7fa8e6;--B1:#e3837b;--B2:#b894e0;--C1:#b8bcc8}
+.l-A1{--lv:var(--A1)}.l-A2{--lv:var(--A2)}.l-B1{--lv:var(--B1)}.l-B2{--lv:var(--B2)}.l-C1{--lv:var(--C1)}
 .today{background:var(--card);color:var(--tx);border:1px solid var(--line);border-top:5px solid var(--lv,var(--ink));border-radius:6px 6px 18px 18px}
 .today .row{opacity:1;color:var(--mut)}.today .nx{opacity:1;color:var(--mut)}
 .today .go{background:var(--lv,var(--ink));color:var(--on-ink)}
@@ -282,7 +282,7 @@ input{width:100%;background:var(--card);border:1.5px solid var(--line);color:var
 .exam{display:flex;align-items:center;gap:14px;width:100%;text-align:left;margin-top:10px;background:var(--card);border:1.5px solid var(--lv);border-radius:14px;padding:14px 16px}
 .exam div{flex:1;min-width:0}.exam b{display:block;font:600 19px var(--serif)}.exam small{display:block;font-size:13px}
 .exam .sc{font:600 22px var(--serif);color:var(--lv)}.exam.lock{border-style:dashed;opacity:.55}
-.plscale{position:relative;display:flex;margin:4px 0 18px;border-radius:99px;overflow:visible;height:26px}.plscale span{flex:1;text-align:center;font:600 12px/26px system-ui;color:#fff;background:var(--lv)}.plscale span:first-child{border-radius:99px 0 0 99px}.plscale span:last-child{border-radius:0 99px 99px 0}.plscale i{position:absolute;top:-5px;width:4px;height:36px;margin-left:-2px;border-radius:2px;background:var(--ink);box-shadow:0 0 0 2px var(--bg)}
+.plscale{position:relative;display:flex;margin:4px 0 18px;border-radius:99px;overflow:visible;height:26px}.plscale span{flex:1;text-align:center;font:600 12px/26px system-ui;color:var(--bg);background:var(--lv)}.plscale span:first-child{border-radius:99px 0 0 99px}.plscale span:last-child{border-radius:0 99px 99px 0}.plscale i{position:absolute;top:-5px;width:4px;height:36px;margin-left:-2px;border-radius:2px;background:var(--ink);box-shadow:0 0 0 2px var(--bg)}
 .secs{border:1px solid var(--line);border-radius:14px;background:var(--card);margin:0 0 14px}
 .secs div{display:flex;justify-content:space-between;padding:10px 14px;border-top:1px solid var(--line);font-size:15px}.secs div:first-child{border:0}
 .secs b{font:600 17px var(--serif)}
@@ -313,6 +313,7 @@ select{width:100%;background:var(--card);border:1.5px solid var(--line);color:va
 <script src="course_b1.js"></script>
 <script src="extras.js"></script>
 <script src="coach.js"></script>
+<script src="course_b2c1.js"></script>
 <script src="gen.js"></script>
 <script src="place.js"></script>
 <script>
@@ -354,13 +355,13 @@ try{navigator.storage&&navigator.storage.persist&&navigator.storage.persist()}ca
 const U=id=>{const s=S.units[id]||(S.units[id]={l:[],best:0});while(s.l.length<TEST)s.l.push(0);return s};
 const unitDone=u=>U(u.id).best>=80;
 /* модули по 3–5 юнитов: в конце модуля контрольная, в конце уровня экзамен */
-const BLOCKS=[['Знакомство',0,3],['Мой день',4,7],['Дом и умения',8,10],['Прошлое и планы',11,15],['Что было и как долго',16,18],['Условия и результаты',19,21]]
+const BLOCKS=[['Знакомство',0,3],['Мой день',4,7],['Дом и умения',8,10],['Прошлое и планы',11,15],['Что было и как долго',16,18],['Условия и результаты',19,21],['Истории и сожаления',22,24],['Догадки и привычки',25,26],['Акцент и стиль',27,29],['Гипотезы и деловой язык',30,31]]
  .filter(x=>x[1]<UNITS.length).map(([n,a,z],i)=>{z=Math.min(z,UNITS.length-1);return{i,n,a,z,lvl:UNITS[a].lvl,us:UNITS.slice(a,z+1)}});
 const blockOf=u=>BLOCKS.find(b=>u.ui>=b.a&&u.ui<=b.z);
 const cpBest=i=>(S.cp||{})[i]||0,cpPass=i=>cpBest(i)>=80,cpOpen=i=>BLOCKS[i].us.every(unitDone);
 const lvlBlock=l=>BLOCKS.filter(b=>b.lvl===l).pop();
 const exBest=l=>(S.ex||{})[l],exPass=l=>(exBest(l)||0)>=70,exOpen=l=>cpPass(lvlBlock(l).i);
-const EXF={A1:'в формате Cambridge A1 Movers',A2:'в формате Cambridge A2 Key (KET)',B1:'в формате Cambridge B1 Preliminary (PET)'};
+const EXF={A1:'в формате Cambridge A1 Movers',A2:'в формате Cambridge A2 Key (KET)',B1:'в формате Cambridge B1 Preliminary (PET)',B2:'в формате Cambridge B2 First (FCE)',C1:'в формате Cambridge C1 Advanced (CAE)'};
 const unlocked=u=>{if(u.ui===0)return true;if(U(UNITS[u.ui-1].id).best<80)return false;const b=blockOf(u);
  return b.a!==u.ui||cpPass(b.i-1)||U(u.id).best>0||U(u.id).l.some(Boolean)};  // старт модуля — после контрольной (уже начатые юниты не закрываем)
 const unitProg=u=>{const s=U(u.id);return(s.l.slice(0,TEST).reduce((a,b)=>a+b,0)+(s.best>=80?1:0))/(TEST+1)};
@@ -402,7 +403,7 @@ function voiceOpts(){let vs=[];try{vs=speechSynthesis.getVoices().filter(v=>/^en
 try{pickVoice();speechSynthesis.onvoiceschanged=()=>{pickVoice();if(typeof tab!=='undefined'&&tab==='me'&&$('#vsel'))$('#vsel').innerHTML=voiceOpts()}}catch(e){}
 let PT=0;                                     // токен воспроизведения текста — сбрасывается любой новой озвучкой
 function utt(t,slow){const u=new SpeechSynthesisUtterance(t);u.lang=VOICE?VOICE.lang:'en-US';if(VOICE)u.voice=VOICE;u.rate=slow?.65:.92*(S.rate||1);return u}
-const LV={A1:'начальный уровень',A2:'элементарный уровень',B1:'средний уровень'};
+const LV={A1:'начальный уровень',A2:'элементарный уровень',B1:'средний уровень',B2:'выше среднего',C1:'продвинутый уровень'};
 function applyTheme(){document.documentElement.dataset.theme=S.theme||'auto'}
 applyTheme();
 function speak(t,slow){PT++;try{speechSynthesis.cancel();speechSynthesis.speak(utt(t,slow))}catch(e){}}
@@ -830,8 +831,7 @@ function applyPlacement(pr){const R=plResult(pr),start=R.start;
  const tbl=`</p><div class="plscale">${PL_LV.map(l=>`<span class="l-${l}">${l}</span>`).join('')}<i style="left:${pos}%"></i></div>
  <div class="secs">${R.per.map(([l,o,n])=>`<div class="l-${l}"><span>Вопросы ${l}</span><b>${o} из ${n}</b></div>`).join('')}</div><p class="mut">`;
  let t;
- if(R.m>=3)t=`Это выше программы курса: курс идёт до B1, поэтому все юниты открыты. Тебе пригодятся экзамены A2 и B1 (проверить себя), письмо с проверкой ошибок, разговор и живое аудио BBC.`;
- else if(R.m===2)t=`Программу курса до B1 ты знаешь — все юниты открыты. Попробуй экзамен B1 в формате Cambridge, письмо с проверкой ошибок, разговор и аудио BBC — это шаг к B2.`;
+ if(R.m>=4)t=`Это вершина программы: курс идёт до C1, и все юниты открыты. Попробуй экзамен C1 в формате Cambridge, письмо с проверкой ошибок, разговор и живое аудио BBC.`;
  else if(start===0)t=`Начнём с первого юнита — так ты ничего не пропустишь. Знакомые темы будут идти быстро.`;
  else{const u=UNITS[start];t=`Юниты 1–${start} засчитаны, курс начнётся с юнита ${start+1} «${esc(u.t)}» (${u.lvl}). Пропущенные юниты остаются открыты — к ним можно вернуться.`}
  return tbl+t}
@@ -857,12 +857,12 @@ function greet(){const h=new Date().getHours();return h<5?'Доброй ночи
 function nextStep(){for(const b of BLOCKS){
   for(const u of b.us)if(!unitDone(u)){if(!unlocked(u))return null;const li=U(u.id).l.findIndex(x=>!x);return{u,b,li:li<0?TEST:li}}
   if(!cpPass(b.i))return{cp:b.i,b};
-  if(lvlBlock(b.lvl)===b&&exBest(b.lvl)===undefined)return{ex:b.lvl,b}}
+  if(lvlBlock(b.lvl)===b&&exBest(b.lvl)===undefined&&!UNITS.filter(u=>u.lvl===b.lvl).every(u=>U(u.id).placed))return{ex:b.lvl,b}}  // уровень, засчитанный тестом, экзамен не навязываем
  return null}
 const days=n=>n%10===1&&n%100!==11?'день':[2,3,4].includes(n%10)&&![12,13,14].includes(n%100)?'дня':'дней';
 
 /* шкала A1 → A2 → B1: доля пройденных юнитов уровня, отметка «подтверждён» после экзамена */
-function scaleHTML(cur){return`<div class="scale">${['A1','A2','B1'].filter(l=>UNITS.some(u=>u.lvl===l)).map(l=>{const us=UNITS.filter(u=>u.lvl===l),d=us.filter(unitDone).length;
+function scaleHTML(cur){return`<div class="scale">${['A1','A2','B1','B2','C1'].filter(l=>UNITS.some(u=>u.lvl===l)).map(l=>{const us=UNITS.filter(u=>u.lvl===l),d=us.filter(unitDone).length;
  return`<div class="sg l-${l} ${cur===l?'here':''}" style="flex:${us.length}"><div class="tr"><i style="width:${d/us.length*100}%"></i></div><div class="lb"><b>${l}</b><small>${exPass(l)?'подтверждён':cur===l?'ты здесь':d?d+'/'+us.length:''}</small></div></div>`}).join('')}</div>`}
 /* первый запуск: сначала тест на уровень, чтобы не заставлять знающего человека проходить A1 */
 const isNew=()=>S.placed===undefined&&!S.xp&&!Object.values(S.units).some(x=>x.best||x.l.some(Boolean));
@@ -872,9 +872,9 @@ function vWelcome(){$('#view').innerHTML=`<header class="top"><div><div class="h
  <div class="secs" style="margin-bottom:16px"><div><span>Грамматика</span><small>от to be до инверсии (C1)</small></div><div><span>Слова</span><small>перевод</small></div><div><span>На слух</span><small>слова и смысл фраз</small></div></div>
  <button class="go" onclick="startPlacement()">Пройти тест</button>
  <p style="margin:16px 0 0;font-size:14px;color:var(--mut)">Совсем не знаешь английский? <button class="lnk" style="padding:0" onclick="S.placed=0;S.plv='A1';save();render()">Начать с нуля</button></p></section>
- <div class="card"><b>Как устроен курс</b><p class="mut" style="font-size:14px;margin:6px 0 0">22 юнита от A1 до B1, сгруппированы в 6 модулей. В каждом юните 6 уроков: слова, правило, речь, текст, разговор и проверка. В конце модуля — контрольная, в конце уровня — экзамен в формате Cambridge.</p></div>`}
+ <div class="card"><b>Как устроен курс</b><p class="mut" style="font-size:14px;margin:6px 0 0">32 юнита от A1 до C1, сгруппированы в 10 модулей. В каждом юните 6 уроков: слова, правило, речь, текст, разговор и проверка. В конце модуля — контрольная, в конце уровня — экзамен в формате Cambridge.</p></div>`}
 function vHome(){if(isNew())return vWelcome();const st=streak(),tx=todayXP(),due=dueKeys().length,nx=nextStep(),ne=errKeys().length;
- const curL=nx?nx.b.lvl:'B1',left=UNITS.filter(u=>!unitDone(u)).length;
+ const curL=nx?nx.b.lvl:'C1',left=UNITS.filter(u=>!unitDone(u)).length;
  let h=`<header class="top"><div><div class="hello">${greet()}</div><h1>English</h1></div><div class="stats"><div><b>${st}</b>${days(st)} подряд</div><div><b>${tx}/${S.goal}</b>XP сегодня</div></div></header>
  <section class="today l-${curL}">${scaleHTML(curL)}`;
  if(nx&&nx.u)h+=`<div class="nx">Модуль ${nx.b.i+1} «${esc(nx.b.n)}», юнит ${nx.u.ui+1}, урок ${nx.li+1} «${LESSONS[nx.li].n}»</div><div class="nt">${esc(nx.u.t)}<small style="display:block;font:14px var(--sans);color:var(--mut);margin-top:2px">${esc(nx.u.s)}</small></div><button class="go" onclick="startUnitLesson('${nx.u.id}',${nx.li})">${S.xp?'Продолжить':'Начать курс'}</button>
@@ -882,7 +882,7 @@ function vHome(){if(isNew())return vWelcome();const st=streak(),tx=todayXP(),due
  else if(nx&&nx.cp!==undefined)h+=`<div class="nx">Модуль ${nx.b.i+1} пройден</div><div class="nt">Контрольная ${nx.b.i+1}: ${esc(nx.b.n)}<small style="display:block;font:14px var(--sans);color:var(--mut);margin-top:2px">нужно 80%, чтобы открыть следующий модуль</small></div><button class="go" onclick="openCheck(${nx.cp})">Перейти к контрольной</button>`;
  else if(nx&&nx.ex)h+=`<div class="nx">Уровень ${nx.ex} пройден</div><div class="nt">Экзамен ${nx.ex}<small style="display:block;font:14px var(--sans);color:var(--mut);margin-top:2px">${EXF[nx.ex]}</small></div><button class="go" onclick="openExam('${nx.ex}')">Перейти к экзамену</button>`;
  else h+=`<div class="nt">Курс пройден</div><button class="go" onclick="go('review')">Повторять</button>`;
- h+=`<p style="margin:14px 0 0;font-size:13px;color:var(--mut)">${left?`До конца B1: ${left} ${left%10===1&&left!==11?'юнит':left%10>=2&&left%10<=4&&(left<10||left>20)?'юнита':'юнитов'}, контрольные и экзамены`:'Все юниты пройдены'}</p></section>
+ h+=`<p style="margin:14px 0 0;font-size:13px;color:var(--mut)">${left?`До конца C1: ${left} ${left%10===1&&left!==11?'юнит':left%10>=2&&left%10<=4&&(left<10||left>20)?'юнита':'юнитов'}, контрольные и экзамены`:'Все юниты пройдены'}</p></section>
  ${ne?`<button class="card rowcard" onclick="errSheet()"><span class="num" style="color:var(--bad)">${ne}</span><div><b>Работа над ошибками</b><small>задания, где ты ошибся — исчезнут после двух верных ответов</small></div><span class="arr">›</span></button>`:''}
  ${due?`<button class="card rowcard" onclick="go('review')"><span class="num">${due}</span><div><b>Пора повторить</b><small>слова и фразы, которые начинают забываться</small></div><span class="arr">›</span></button>`:''}
  ${backupDue()?`<button class="card rowcard" onclick="exportData()"><span class="num">⤓</span><div><b>Сохрани копию прогресса</b><small>${S.bk?`последняя — ${today()-S.bk} дн. назад`:'ещё ни разу не сохранял'}. Файл в «Файлы» или iCloud Drive</small></div><span class="arr">›</span></button>`:''}
@@ -922,7 +922,7 @@ function wodHTML(){const ws=UNITS.filter(unlocked).flatMap(u=>u.words).filter(w=
  const w=ws[(today()*7919)%ws.length],inS=!!S.srs[w.key];
  return`<div class="card"><small>Слово дня</small><div class="wod" style="margin-top:6px"><div class="b"><b>${esc(w.en)}</b><span class="mut">${esc(w.ru)}</span><i data-say="${esc(w.ex)}">${esc(w.ex)}</i></div><button class="say" data-say="${esc(w.en)}" aria-label="Озвучить">🔊</button></div>
  ${inS?'':`<button class="lnk" onclick="S.srs['${w.key}']={b:0,d:today()};save();toast('Добавлено в повторение');render()">Добавить в повторение</button>`}</div>`}
-const refHTML=u=>MURPHY[u.id]?`<div class="ref"><b>Параллельно по учебникам</b>Мёрфи, Essential Grammar in Use — найди в оглавлении:<ul>${MURPHY[u.id].map(x=>`<li>${esc(x)}</li>`).join('')}</ul><small>Уровень соответствует ${esc(EF[u.lvl]||'')}</small></div>`:'';
+const refHTML=u=>MURPHY[u.id]?`<div class="ref"><b>Параллельно по учебникам</b>${/B2|C1/.test(u.lvl)?'Мёрфи, English Grammar in Use (красный) и Advanced Grammar in Use':'Мёрфи, Essential Grammar in Use'} — найди в оглавлении:<ul>${MURPHY[u.id].map(x=>`<li>${esc(x)}</li>`).join('')}</ul><small>Уровень соответствует ${esc(EF[u.lvl]||'')}</small></div>`:'';
 function startUnitLesson(id,li){const u=UMAP[id];startLesson({q:buildLesson(u,li),unit:u,li,test:li===TEST})}
 let SHT=0;
 function openSheet(h){clearTimeout(SHT);const s=$('#sheet');s.classList.remove('out');$('#sc').innerHTML='<div class="grab"></div>'+h;s.classList.remove('hidden');$('#sc').scrollTop=0}
@@ -1048,9 +1048,9 @@ const ACH=[
  ['📖','Читатель','разобрать 5 текстов',()=>txN()>=5],['🎧','Все тексты','разобрать все тексты',()=>txN()>=UNITS.filter(u=>u.tx).length],
  ['🗣️','Собеседник','5 разговоров',()=>act('talk')>=5],['🎭','Актёр','5 диалогов',()=>act('dialog')>=5],
  ['🏋️','Дрилл','10 дриллов',()=>act('drill')>=10],['✍️','Свои слова','добавить 10 слов',()=>S.my.length>=10],
- ['🥉','A1','пройти уровень',()=>lvlDone('A1')],['🥈','A2','пройти уровень',()=>lvlDone('A2')],['🥇','B1','пройти уровень',()=>lvlDone('B1')],
+ ['🥉','A1','пройти уровень',()=>lvlDone('A1')],['🥈','A2','пройти уровень',()=>lvlDone('A2')],['🥇','B1','пройти уровень',()=>lvlDone('B1')],['🏅','B2','пройти уровень',()=>lvlDone('B2')],['👑','C1','пройти уровень',()=>lvlDone('C1')],
  ['⭐','Отличник','тест на 100%',()=>Object.values(S.units).some(x=>x.best>=100)],
- ['📝','Контрольная','сдать первую',()=>BLOCKS.some(b=>cpPass(b.i))],['🎓','Экзамен A2','формат KET',()=>exPass('A2')],['🏆','Экзамен B1','формат PET',()=>exPass('B1')]];
+ ['📝','Контрольная','сдать первую',()=>BLOCKS.some(b=>cpPass(b.i))],['🎓','Экзамен A2','формат KET',()=>exPass('A2')],['🏆','Экзамен B1','формат PET',()=>exPass('B1')],['🎖️','Экзамен B2','формат FCE',()=>exPass('B2')],['💎','Экзамен C1','формат CAE',()=>exPass('C1')]];
 function vMe(){const keys=Object.keys(S.srs).filter(item);const words=keys.filter(k=>/^[wm]\|/.test(k));const learned=words.filter(k=>S.srs[k].b>=3).length;
  const done=UNITS.filter(unitDone).length,acc=S.ok+S.no?Math.round(S.ok/(S.ok+S.no)*100):0;
  const a1=UNITS.filter(u=>u.lvl==='A1'),a2=UNITS.filter(u=>u.lvl==='A2'),pc=us=>Math.round(us.reduce((s,u)=>s+unitProg(u),0)/us.length*100);
@@ -1075,7 +1075,7 @@ function vMe(){const keys=Object.keys(S.srs).filter(item);const words=keys.filte
  <div class="card switch"><div><b>Звуки</b><small style="display:block">Сигналы верно / неверно</small></div><button class="tg ${S.sound?'on':''}" aria-label="Звуки" onclick="S.sound=!S.sound;save();render()"></button></div>
  <div class="card"><b>Резервная копия</b><small style="display:block;margin:4px 0 10px">Прогресс хранится на этом телефоне. Раз в неделю сохраняй копию файлом в «Файлы» или iCloud Drive — на случай очистки Safari или нового телефона.${S.bk?` Последняя копия: ${today()-S.bk?today()-S.bk+' дн. назад':'сегодня'}.`:''}</small>
  <button class="btn g" onclick="exportData()">Сохранить копию</button><button class="btn g" onclick="importSheet()">Восстановить из копии</button></div>
- <div class="card"><b>О курсе</b><p class="mut" style="font-size:14px;margin:6px 0 0">Программа идёт по шкале CEFR (A1 → B1) в порядке тем, как в English File, грамматика сверена с разделами Мёрфи (Essential Grammar in Use), дрилл — в духе сборников упражнений. Все задания авторские. Каждый юнит: слова, правило, практика, текст, речь, тест. Методы: активное вспоминание, интервальное повторение, повтор ошибок в конце урока, аудирование и чтение с вопросами на понимание, озвучка каждой фразы.</p></div>
+ <div class="card"><b>О курсе</b><p class="mut" style="font-size:14px;margin:6px 0 0">Программа идёт по шкале CEFR (A1 → C1) в порядке тем, как в English File, грамматика сверена с разделами Мёрфи (Essential Grammar in Use), дрилл — в духе сборников упражнений. Все задания авторские. Каждый юнит: слова, правило, практика, текст, речь, тест. Методы: активное вспоминание, интервальное повторение, повтор ошибок в конце урока, аудирование и чтение с вопросами на понимание, озвучка каждой фразы.</p></div>
  <button class="btn g" style="color:var(--bad)" onclick="resetAll()">Сбросить весь прогресс</button><p style="text-align:center"><small>v5, ${UNITS.length} юнитов, ${DIALOGS.length} диалогов, ${IRR.length} неправильных глаголов, ${allWords().length} слов, ${UNITS.filter(u=>u.tx).length} текстов</small></p>`}
 async function exportData(){S.bk=today();save();const t=JSON.stringify(S),name=`english-backup-${new Date().toISOString().slice(0,10)}.json`;
  try{const f=new File([t],name,{type:'application/json'});if(navigator.canShare&&navigator.canShare({files:[f]})){await navigator.share({files:[f],title:'English — копия прогресса'});toast('Выбери «Сохранить в Файлы»');render();return}}catch(e){if(e&&e.name==='AbortError')return}

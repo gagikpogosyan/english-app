@@ -14,7 +14,7 @@ u12:['was/were'],u13:['worked / got / went (past simple)',"I didn't… Did you�
 u15:['comparatives (older than…)','superlatives (the oldest…)'],u16:['I have done (present perfect)','Have you ever…?'],
 u17:['I was doing (past continuous)','I was doing and I did'],u18:['How long have you…?','for / since / ago','I have done and I did'],
 u19:['must','have to','should'],u20:['if and when','will / might'],u21:['is done / was done (passive)'],u22:['used to','who / which / that']};
-const EF={A1:'English File Beginner',A2:'English File Elementary',B1:'English File Pre-intermediate'};
+const EF={A1:'English File Beginner',A2:'English File Elementary',B1:'English File Pre-intermediate',B2:'English File Upper-intermediate',C1:'English File Advanced'};
 
 /* Неправильные глаголы: инфинитив | Past Simple | Past Participle | перевод */
 const IRREG=`be|was / were|been|быть
