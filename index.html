@@ -981,7 +981,11 @@ function doImport(){try{const o=JSON.parse($('#imp').value.trim());if(!o||!o.srs
 function resetAll(){if(confirm('Удалить весь прогресс и свои слова?')&&confirm('Точно? Это нельзя отменить.')){S=blank();save();render();toast('Прогресс сброшен')}}
 
 render();
-if('serviceWorker' in navigator&&location.protocol==='https:')navigator.serviceWorker.register('sw.js').catch(()=>{});
+/* обновления: iPhone держит приложение в фоне и сам не проверяет новую версию — проверяем при каждом возврате в приложение,
+   новая версия подхватывается перезагрузкой (не посреди урока; прогресс в localStorage не затрагивается) */
+if('serviceWorker' in navigator&&location.protocol==='https:'){const SWC=navigator.serviceWorker,had=!!SWC.controller;let pend=false;
+ SWC.register('sw.js',{updateViaCache:'none'}).then(reg=>{const chk=()=>reg.update().catch(()=>{});document.addEventListener('visibilitychange',()=>{if(!document.hidden)chk()});setInterval(chk,30*60e3)}).catch(()=>{});
+ SWC.addEventListener('controllerchange',()=>{if(!had||pend)return;pend=true;const go=()=>location.reload();if(!L)go();else{const c=closeLesson;closeLesson=function(){c();go()}}})}
 </script>
 </body>
 </html>
