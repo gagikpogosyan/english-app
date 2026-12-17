@@ -1,0 +1,20 @@
+BEGIN:VCALENDAR
+VERSION:2.0
+PRODID:-//english-app//reminder//RU
+CALSCALE:GREGORIAN
+BEGIN:VEVENT
+UID:english-daily-20@english-app
+DTSTAMP:20261217T000000Z
+DTSTART:20261218T200000
+DURATION:PT15M
+RRULE:FREQ=DAILY
+SUMMARY:Английский — 15 минут
+DESCRIPTION:Урок\, повторение и разговор. Открой приложение English.
+URL:https://gagikpogosyan.github.io/english-app/
+BEGIN:VALARM
+ACTION:DISPLAY
+DESCRIPTION:Время английского
+TRIGGER:PT0M
+END:VALARM
+END:VEVENT
+END:VCALENDAR
