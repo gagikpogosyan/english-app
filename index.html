@@ -810,20 +810,22 @@ function finish(){stopAll();const acc=L.done?Math.round(L.ok/L.done*100):100;let
  const sec=Math.round((Date.now()-L.t0)/1000);
  if(L.plan){if(!S.pl||S.pl.d!==today())S.pl={d:today()};S.pl[L.plan]=1;save()}
  if(L.label)S.act=Object.assign(S.act||{},{[L.label]:(S.act&&S.act[L.label]||0)+1});
- const head=L.exam?(passed?`Экзамен ${L.exam} сдан`:'Экзамен пока не сдан'):L.cp!==undefined?(passed?'Контрольная сдана':'Пока не хватает'):L.place?'Тест на уровень пройден':L.label?{drill:'Дрилл пройден',talk:'Разговор окончен',dialog:'Диалог пройден',say:'Тренировка речи пройдена',err:'Ошибки разобраны'}[L.label]:L.test?(passed?'Юнит пройден':'Пока не хватает'):L.review?'Повторение готово':L.text?'Текст разобран':'Урок пройден';
+ const head=L.place?`Твой уровень: ${S.plv}`:L.exam?(passed?`Экзамен ${L.exam} сдан`:'Экзамен пока не сдан'):L.cp!==undefined?(passed?'Контрольная сдана':'Пока не хватает'):L.place?'Тест на уровень пройден':L.label?{drill:'Дрилл пройден',talk:'Разговор окончен',dialog:'Диалог пройден',say:'Тренировка речи пройдена',err:'Ошибки разобраны'}[L.label]:L.test?(passed?'Юнит пройден':'Пока не хватает'):L.review?'Повторение готово':L.text?'Текст разобран':'Урок пройден';
  $('#lb').innerHTML=`<div class="done"><div class="kind">${L.test?'Тест':'Итог'}</div><div class="big">${acc}<small>%</small></div><h2>${head}</h2><div class="mut">верных ответов</div>
  <div class="done-stats"><div><b>+${gained}</b><span>XP</span></div><div><b>${L.ok}/${L.done}</b><span>заданий</span></div><div><b>${Math.floor(sec/60)}:${String(sec%60).padStart(2,'0')}</b><span>время</span></div></div>
  ${info?`<p class="mut">${info}</p>`:''}
  ${L.miss&&L.miss.length?`<div class="sec">Разбор ошибок — прочитай и повтори вслух</div><div class="wl">${L.miss.map(m=>`<div class="wr" data-say="${esc(m.a.replace(/ … /g,' '))}"><div><small>${esc(m.q.replace('___','…'))}</small><b>${esc(m.a)}</b>${m.g?`<small>ты написал: ${esc(m.g)}</small>`:''}</div><span class="mut">🔊</span></div>`).join('')}</div><p class="mut" style="font-size:14px">Эти задания вернутся в повторении на вкладке «Практика».</p>`:''}</div>`;
  $('#lp').style.width='100%';$('#lc').textContent='';setFb('');const btn=$('#lbtn');btn.className='btn';btn.textContent='Продолжить';btn.disabled=false;btn.onclick=closeLesson;if(passed)sfx('win')}
 /* ===== тест на уровень: по 2 вопроса на каждый юнит, уже известные юниты засчитываются ===== */
-function startPlacement(){const q=[];UNITS.forEach(u=>{shuf(u.gram).slice(0,2).forEach(g=>q.push({...exGram(g),key:null,pt:u.ui,kind:`Тест на уровень, ${u.lvl}`,sayAfter:null}));const w=rnd(u.words);q.push({...exWord(w,u.ui%2?'listen':'ru2w'),key:null,pt:u.ui,kind:`Тест на уровень, ${u.lvl}, слова`,sayAfter:null,note:''})});
- startLesson({q,place:1,test:1,pr:{}})}
+/* тест на уровень: 44 вопроса — по каждому юниту одно задание на грамматику и одно на слова (через одно — на слух) */
+function startPlacement(){const q=[];UNITS.forEach(u=>{const g=rnd(u.gram),w=rnd(u.words);
+  q.push({...exGram(g),key:null,pt:u.ui,kind:`Тест на уровень: ${u.lvl}, грамматика`,sayAfter:null},{...exWord(w,u.ui%2?'listen':'ru2w'),key:null,pt:u.ui,kind:`Тест на уровень: ${u.lvl}, ${u.ui%2?'на слух':'слова'}`,sayAfter:null,note:''})});
+ startLesson({q:[{k:'sec',kind:'Тест на уровень',n:'Определим твой уровень',d:'44 вопроса, около 8 минут. Задания идут от простых к сложным: грамматика, слова и слова на слух. Не знаешь ответ — выбирай наугад, это нормально. По результату курс начнётся с первой темы, которую ты ещё не знаешь, а знакомые темы засчитаются.'},...q],place:1,test:1,pr:{}})}
 function applyPlacement(pr){const sc=UNITS.map(u=>(pr[u.ui]||[]).filter(Boolean).length);let start=UNITS.length;
- for(let i=0;i<UNITS.length;i++){const w=sc.slice(i,i+2);if(w.reduce((a,b)=>a+b,0)<(w.length===2?4:2)){start=i;break}}
+ for(let i=0;i<UNITS.length;i++){const nx=i+1<UNITS.length?sc[i+1]:sc[i];if(sc[i]<2&&sc[i]+nx<3){start=i;break}}  // первый юнит, где ошибся и следующий тоже не знаешь уверенно
  for(let i=0;i<start;i++){const s=U(UNITS[i].id);if(s.best<80){s.l=s.l.map(()=>1);s.best=80;s.placed=1}}
  BLOCKS.forEach(b=>{if(b.z<start){S.cp=S.cp||{};if(cpBest(b.i)<80)S.cp[b.i]=80}});
- S.placed=start;save();
+ S.placed=start;S.plv=start>=UNITS.length?'B1':UNITS[start].lvl;save();
  if(start===0)return'Начнём с первого юнита — так ты ничего не пропустишь. Пройденные темы будут идти быстро.';
  if(start>=UNITS.length)return'Ты знаешь всю грамматику курса. Все юниты открыты — используй тексты, диалоги и дрилл.';
  const u=UNITS[start];return`Твой уровень: ${u.lvl}. Юниты 1–${start} засчитаны, ты начинаешь с юнита ${start+1} «${esc(u.t)}». Пропущенные юниты остаются открыты — к ним можно вернуться.`}
@@ -856,7 +858,16 @@ const days=n=>n%10===1&&n%100!==11?'день':[2,3,4].includes(n%10)&&![12,13,14
 /* шкала A1 → A2 → B1: доля пройденных юнитов уровня, отметка «подтверждён» после экзамена */
 function scaleHTML(cur){return`<div class="scale">${['A1','A2','B1'].filter(l=>UNITS.some(u=>u.lvl===l)).map(l=>{const us=UNITS.filter(u=>u.lvl===l),d=us.filter(unitDone).length;
  return`<div class="sg l-${l} ${cur===l?'here':''}" style="flex:${us.length}"><div class="tr"><i style="width:${d/us.length*100}%"></i></div><div class="lb"><b>${l}</b><small>${exPass(l)?'подтверждён':cur===l?'ты здесь':d?d+'/'+us.length:''}</small></div></div>`}).join('')}</div>`}
-function vHome(){const st=streak(),tx=todayXP(),due=dueKeys().length,nx=nextStep(),ne=errKeys().length;
+/* первый запуск: сначала тест на уровень, чтобы не заставлять знающего человека проходить A1 */
+const isNew=()=>S.placed===undefined&&!S.xp&&!Object.values(S.units).some(x=>x.best||x.l.some(Boolean));
+function vWelcome(){$('#view').innerHTML=`<header class="top"><div><div class="hello">Добро пожаловать</div><h1>English</h1></div></header>
+ <section class="today l-A2">${scaleHTML('')}<div class="nt">Сначала определим твой уровень</div>
+ <p style="margin:-6px 0 16px;color:var(--mut);font-size:15px">Тест из 44 вопросов, около 8 минут. По результату курс начнётся с нужной темы — знакомое проходить заново не придётся.</p>
+ <div class="secs" style="margin-bottom:16px"><div><span>Грамматика</span><small>от to be до Present Perfect</small></div><div><span>Слова</span><small>перевод</small></div><div><span>На слух</span><small>узнай слово по звуку</small></div></div>
+ <button class="go" onclick="startPlacement()">Пройти тест</button>
+ <p style="margin:16px 0 0;font-size:14px;color:var(--mut)">Совсем не знаешь английский? <button class="lnk" style="padding:0" onclick="S.placed=0;S.plv='A1';save();render()">Начать с нуля</button></p></section>
+ <div class="card"><b>Как устроен курс</b><p class="mut" style="font-size:14px;margin:6px 0 0">22 юнита от A1 до B1, сгруппированы в 6 модулей. В каждом юните 6 уроков: слова, правило, речь, текст, разговор и проверка. В конце модуля — контрольная, в конце уровня — экзамен в формате Cambridge.</p></div>`}
+function vHome(){if(isNew())return vWelcome();const st=streak(),tx=todayXP(),due=dueKeys().length,nx=nextStep(),ne=errKeys().length;
  const curL=nx?nx.b.lvl:'B1',left=UNITS.filter(u=>!unitDone(u)).length;
  let h=`<header class="top"><div><div class="hello">${greet()}</div><h1>English</h1></div><div class="stats"><div><b>${st}</b>${days(st)} подряд</div><div><b>${tx}/${S.goal}</b>XP сегодня</div></div></header>
  <section class="today l-${curL}">${scaleHTML(curL)}`;
@@ -1047,7 +1058,7 @@ function vMe(){const keys=Object.keys(S.srs).filter(item);const words=keys.filte
  <div class="card"><b>XP за неделю</b><div class="bars">${ds.map(d=>`<div><small>${d[1]||''}</small><i class="${d[1]?(d[1]>=S.goal?'g':''):'z'}" style="height:${Math.max(3,d[1]/mx*86)}px"></i><small class="mut">${d[0]}</small></div>`).join('')}</div><small>жёлтым — дни, когда цель выполнена</small></div>
  <div class="card"><b>Цель на день</b><div class="seg">${[10,20,30,50].map(g=>`<button class="${S.goal===g?'on':''}" onclick="S.goal=${g};save();render()">${g} XP</button>`).join('')}</div><small style="display:block;margin-top:8px">${{10:'Лёгкая, около 5 минут',20:'Обычная, около 10 минут',30:'Серьёзная, около 15 минут',50:'Интенсив, около 25 минут'}[S.goal]||''}</small></div>
  <div class="card switch"><div><b>Задания с микрофоном</b><small style="display:block">${SR?'Проверка произношения':'Этот браузер не умеет распознавать речь — будет «слушай и повторяй»'}</small></div><button class="tg ${canMic()?'on':''}" aria-label="Микрофон" onclick="S.mic=S.mic===false;save();render()"></button></div>
- <div class="card"><b>Тест на уровень</b><small style="display:block;margin:4px 0 10px">66 вопросов: грамматика, слова и слова на слух по всем юнитам. Темы, которые ты знаешь, засчитаются, и курс продолжится с первой незнакомой. Пройденные юниты не сбрасываются.</small><button class="btn g" onclick="startPlacement()">Пройти тест</button></div>
+ <div class="card"><b>Тест на уровень</b><small style="display:block;margin:4px 0 10px">44 вопроса: грамматика, слова и слова на слух по всем юнитам. Темы, которые ты знаешь, засчитаются, и курс продолжится с первой незнакомой. Пройденные юниты не сбрасываются.</small><button class="btn g" onclick="startPlacement()">Пройти тест</button></div>
  <div class="card"><b>Голос</b><small style="display:block">Скорость озвучки</small><div class="seg">${[[.8,'Медленнее'],[1,'Обычно'],[1.15,'Быстрее']].map(r=>`<button class="${(S.rate||1)===r[0]?'on':''}" onclick="S.rate=${r[0]};save();render();speak('This is how I speak.')">${r[1]}</button>`).join('')}</div>
  <small style="display:block;margin-top:10px">Голос диктора</small><select id="vsel" onchange="S.voice=this.value;save();pickVoice();speak('Hello! This is my voice.')">${voiceOpts()}</select>
  <details class="ctx" style="margin:10px 0 0"><summary>Как поставить живой голос на iPhone</summary><p style="font-size:14px;margin:8px 0 0">Настройки → Универсальный доступ → Устный контент → Голоса → Английский. Скачай голос с пометкой «улучшенный» или Premium — например Ava, Zoe или Evan. Потом закрой и открой приложение и выбери голос в этом списке.</p></details>
