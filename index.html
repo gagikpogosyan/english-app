@@ -72,6 +72,7 @@ h1{font:600 34px/1.1 var(--serif);margin:0;letter-spacing:-.01em}
 h2{font:600 24px/1.2 var(--serif);margin:0 0 6px}
 .mut{color:var(--mut)}small{color:var(--mut)}
 .top{display:flex;justify-content:space-between;align-items:flex-end;margin-bottom:18px;gap:12px}
+.road{font-size:31px;line-height:1.08}.top .stats{white-space:nowrap;flex:none}
 .hello{color:var(--mut);font-size:14px;margin-bottom:2px}
 .stats{display:flex;gap:14px;font-size:13px;color:var(--mut);text-align:right}
 .stats b{display:block;font:600 20px/1.1 var(--serif);color:var(--tx)}
@@ -319,6 +320,8 @@ select{width:100%;background:var(--card);border:1.5px solid var(--line);color:va
 <script src="plus_a2.js"></script>
 <script src="plus_b1.js"></script>
 <script src="plus_b2c1.js"></script>
+<script src="plus_b2.js"></script>
+<script src="plus_c1.js"></script>
 <script src="plus_core.js"></script>
 <script src="gen.js"></script>
 <script src="place.js"></script>
@@ -372,7 +375,7 @@ const BLOCKS=MODS.map(([n,c,f],i)=>{const a=UMAP[f].ui,z=MODS[i+1]?UMAP[MODS[i+1
 const blockOf=u=>BLOCKS.find(b=>u.ui>=b.a&&u.ui<=b.z);
 const cpKey=i=>BLOCKS[i].c,cpBest=i=>(S.cp||{})[cpKey(i)]||0,cpPass=i=>cpBest(i)>=80,cpOpen=i=>BLOCKS[i].us.every(unitDone);
 /* тест на уровень засчитал соседние юниты раньше, чем появились новые: засчитываем и новые среди них */
-function fitNew(){if((S.cv||1)<2){UNITS.forEach((u,i)=>{if(!u.nw||!i)return;const p=U(UNITS[i-1].id),s=U(u.id);if(p.placed&&!s.best&&!s.l.some(Boolean)){s.l=s.l.map(()=>1);s.best=80;s.placed=1}});BLOCKS.forEach(b=>{if(b.us.every(u=>U(u.id).placed)&&!cpBest(b.i)){S.cp=S.cp||{};S.cp[b.c]=80}});S.cv=2;save()}}
+function fitNew(){const cv=S.cv||1;if(cv<3){UNITS.forEach((u,i)=>{if(!(u.nw>=cv)||!i)return;const p=U(UNITS[i-1].id),s=U(u.id);if(p.placed&&!s.best&&!s.l.some(Boolean)){s.l=s.l.map(()=>1);s.best=80;s.placed=1}});BLOCKS.forEach(b=>{if(b.us.every(u=>U(u.id).placed)&&!cpBest(b.i)){S.cp=S.cp||{};S.cp[b.c]=80}});S.cv=3;save()}}
 fitNew();
 const lvlBlock=l=>BLOCKS.filter(b=>b.lvl===l).pop();
 const exBest=l=>(S.ex||{})[l],exPass=l=>(exBest(l)||0)>=70;

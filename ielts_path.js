@@ -237,9 +237,12 @@ const IE_PATH=[
 {n:'Элементарный: A2',c:1,d:'прошлое, планы, сравнения',lv:'A2',s:[]},
 {n:'Средний: B1',c:1,d:'опыт, условия, пассив. Дальше начинается IELTS',lv:'B1',s:[]},
 {n:'IELTS: основа',d:'простые вопросы, числа и имена на слух, первые ответы вслух',s:['les:li1','set:l5','les:re1','set:r1','les:sp1','set:p1','voc:env']},
-{n:'IELTS: техника',d:'ловушки, перифраз, вступление к эссе',s:['les:li2','set:l6','les:re3','drill:par','set:r2','les:wr1','mini:m1','voc:edu','voc:link','unit:23']},
-{n:'Абзацы и карточка',d:'сильный абзац, две минуты речи, заголовки',s:['les:re2','set:r7','les:wr2','mini:m2','drill:lang','les:sp2','set:c1','set:l7','voc:work','voc:graph','unit:24']},
-{n:'Полные задания',d:'целые эссе и Task 1, лекции, сложная грамматика',s:['les:li3','set:l8','set:r8','les:wr3','mini:m3','set:a1','les:wr4','set:e1','les:sp3','set:c2','voc:health','voc:city','unit:25','unit:26']},
-{n:'Экзамен на время',d:'пробный и официальный тест',s:['set:e3','set:a2','set:c3','voc:tech','voc:soc','unit:27','mock:1','real:1']}];
-/* этапы A1–B1: каждый юнит, контрольная после модуля, экзамен в конце уровня. Порядок берётся из MODS и COURSE */
-IE_PATH.forEach(p=>{if(!p.lv)return;let m=-1;COURSE.forEach((u,i)=>{const k=MODS.findIndex(x=>x[2]===u.id);if(k>=0)m=k;if(u.lvl!==p.lv)return;p.s.push('u:'+u.id);const nx=COURSE[i+1];if(!nx||MODS.some(x=>x[2]===nx.id))p.s.push('kr:'+m)});p.s.push('ex:'+p.lv)});
+{n:'IELTS: техника',d:'ловушки, перифраз, вступление к эссе',s:['les:li2','set:l6','les:re3','drill:par','set:r2','les:wr1','mini:m1','voc:edu','voc:link','mod:u23']},
+{n:'Абзацы и карточка',d:'сильный абзац, две минуты речи, заголовки',s:['les:re2','set:r7','les:wr2','mini:m2','drill:lang','les:sp2','set:c1','set:l7','voc:work','voc:graph','mod:u25']},
+{n:'Полные задания',d:'целые эссе и Task 1, лекции, сложная грамматика',s:['les:li3','set:l8','set:r8','les:wr3','mini:m3','set:a1','les:wr4','set:e1','les:sp3','set:c2','voc:health','voc:city','mod:u27','ex:B2']},
+{n:'Экзамен на время',end:1,d:'пробный и официальный тест',s:['set:e3','set:a2','set:c3','voc:tech','voc:soc','mock:1','real:1']},
+{n:'Для балла 7 и выше: C1',c:1,d:'точность, формальный стиль, живая речь. Нужен, если цель 7.0 и больше',lv:'C1',s:[]}];
+/* модули курса в пути: каждый юнит и контрольная после модуля; на этапах уровня в конце ещё экзамен. Порядок берётся из MODS и COURSE */
+function modSteps(k){const a=COURSE.findIndex(u=>u.id===MODS[k][2]),z=MODS[k+1]?COURSE.findIndex(u=>u.id===MODS[k+1][2]):COURSE.length;return[...COURSE.slice(a,z).map(u=>'u:'+u.id),'kr:'+k]}
+IE_PATH.forEach(p=>{if(p.lv)p.s=[...MODS.flatMap((m,k)=>COURSE.find(u=>u.id===m[2]).lvl===p.lv?modSteps(k):[]),'ex:'+p.lv];
+ else p.s=p.s.flatMap(x=>x.startsWith('mod:')?modSteps(MODS.findIndex(m=>m[2]===x.slice(4))):[x])});
