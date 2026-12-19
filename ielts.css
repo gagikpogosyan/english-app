@@ -48,3 +48,7 @@
 .cue ul{margin:8px 0;padding-left:20px}
 .clock{font:600 56px/1 var(--serif);text-align:center;font-variant-numeric:tabular-nums;margin:14px 0 4px}
 .tipl{margin:0;padding-left:20px}.tipl li{margin:7px 0;font-size:15px}
+#fbmsg .why{font:15px/1.4 var(--sans);margin:-4px 0 12px;color:var(--tx)}
+.path .unit{align-items:flex-start}.path .unit .n{font-size:22px;color:var(--A2)!important;opacity:1;width:24px}.path .unit.lock .n{opacity:.5}
+.path .stp{padding:0 12px 12px}.path .stp .li{background:var(--bg)}
+.path .unit.cur{box-shadow:inset 4px 0 0 var(--A2);border-bottom:0}

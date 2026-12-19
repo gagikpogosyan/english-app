@@ -318,6 +318,7 @@ select{width:100%;background:var(--card);border:1.5px solid var(--line);color:va
 <script src="gen.js"></script>
 <script src="place.js"></script>
 <script src="ielts_data.js"></script>
+<script src="ielts_path.js"></script>
 <script src="ielts.js"></script>
 <script>
 'use strict';
@@ -793,6 +794,7 @@ function check(){const e=L.q[L.i];if(L.st.checked)return;L.st.checked=true;
   if(fx)$('#lb').insertAdjacentHTML('beforeend',fx)}
  if(e.sayAfter)speak(e.sayAfter);
  setFb(ok?'ok':'bad',ok?rnd(['Верно','Правильно','Точно','Так и есть']):'Правильный ответ',ok?esc(e.note||''):esc(e.ans.split(' || ')[0]));
+ if(e.why)$('#fbmsg').insertAdjacentHTML('beforeend',`<p class="why">${esc(e.why)}</p>`);
  const btn=$('#lbtn');btn.textContent='Дальше';btn.disabled=false;btn.className='btn '+(ok?'ok':'bad');btn.onclick=next}
 /* подсвечивает слова правильного ответа, которых нет в ответе ученика */
 function markDiff(a,g){const h=norm(g).split(' '),used=new Set();
@@ -815,10 +817,10 @@ function finish(){stopAll();const acc=L.done?Math.round(L.ok/L.done*100):100;let
  if(L.place){bonus=10;info=applyPlacement(L.pr)}
  const gained=L.xp+bonus;addXP(gained);save();
  const sec=Math.round((Date.now()-L.t0)/1000);
- ieHook(L);
+ info=ieHook(L,acc)||info;
  if(L.plan){if(!S.pl||S.pl.d!==today())S.pl={d:today()};S.pl[L.plan]=1;save()}
  if(L.label)S.act=Object.assign(S.act||{},{[L.label]:(S.act&&S.act[L.label]||0)+1});
- const head=L.place?(S.pbeg?'Твой уровень: начальный (A1)':`Твой уровень: ${S.plv}`):L.exam?(passed?`Экзамен ${L.exam} сдан`:'Экзамен пока не сдан'):L.cp!==undefined?(passed?'Контрольная сдана':'Пока не хватает'):L.place?'Тест на уровень пройден':L.label?{drill:'Дрилл пройден',talk:'Разговор окончен',dialog:'Диалог пройден',say:'Тренировка речи пройдена',err:'Ошибки разобраны'}[L.label]:L.test?(passed?'Юнит пройден':'Пока не хватает'):L.review?'Повторение готово':L.text?'Текст разобран':'Урок пройден';
+ const head=L.hd?L.hd:L.place?(S.pbeg?'Твой уровень: начальный (A1)':`Твой уровень: ${S.plv}`):L.exam?(passed?`Экзамен ${L.exam} сдан`:'Экзамен пока не сдан'):L.cp!==undefined?(passed?'Контрольная сдана':'Пока не хватает'):L.place?'Тест на уровень пройден':L.label?{drill:'Дрилл пройден',talk:'Разговор окончен',dialog:'Диалог пройден',say:'Тренировка речи пройдена',err:'Ошибки разобраны'}[L.label]:L.test?(passed?'Юнит пройден':'Пока не хватает'):L.review?'Повторение готово':L.text?'Текст разобран':'Урок пройден';
  $('#lb').innerHTML=`<div class="done">${L.place?`<div class="kind">Тест на уровень</div><div class="big">${S.plv}</div><h2>${head}</h2><div class="mut">сложность вопросов подстраивалась под твои ответы, поэтому важен не процент, а уровень, где ты стал ошибаться</div>`:`<div class="kind">${L.test?'Тест':'Итог'}</div><div class="big">${acc}<small>%</small></div><h2>${head}</h2><div class="mut">верных ответов</div>`}
  <div class="done-stats"><div><b>+${gained}</b><span>XP</span></div><div><b>${L.ok}/${L.done}</b><span>заданий</span></div><div><b>${Math.floor(sec/60)}:${String(sec%60).padStart(2,'0')}</b><span>время</span></div></div>
  ${info?`<p class="mut">${info}</p>`:''}
@@ -828,9 +830,11 @@ function finish(){stopAll();const acc=L.done?Math.round(L.ok/L.done*100):100;let
 /* тест на уровень: 44 вопроса — по каждому юниту одно задание на грамматику и одно на слова (через одно — на слух) */
 /* тест на уровень — адаптивный, от A1 до C1 (логика и банк заданий в place.js) */
 /* сброс результата теста: снимаем юниты и контрольные, которые засчитал тест; пройденное самим остаётся */
-function resetPlacement(){if(!confirm('Сбросить результат теста на уровень? Юниты, которые засчитал тест, снова станут непройденными. То, что ты прошёл сам, XP и серия останутся.'))return;
+function unplace(){
  BLOCKS.forEach(b=>{if(UNITS.slice(b.a,b.z+1).every(u=>U(u.id).placed)&&S.cp&&S.cp[b.i]===80)delete S.cp[b.i]});
- UNITS.forEach(u=>{const s=U(u.id);if(s.placed){s.l=s.l.map(()=>0);s.best=0;delete s.placed}});
+ UNITS.forEach(u=>{const s=U(u.id);if(s.placed){s.l=s.l.map(()=>0);s.best=0;delete s.placed}});}
+function resetPlacement(){if(!confirm('Сбросить результат теста на уровень? Юниты, которые засчитал тест, снова станут непройденными. То, что ты прошёл сам, XP и серия останутся.'))return;
+ unplace();
  delete S.placed;delete S.plv;delete S.pbeg;delete S.plb;save();render();
  if(confirm('Результат сброшен. Пройти тест сейчас?'))startPlacement()}
 function startPlacement(){startLesson({q:plStart(),place:1,test:1,pr:{},bd:{}})}
