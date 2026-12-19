@@ -179,23 +179,25 @@ function vdApi(){return vdApi.p||(vdApi.p=new Promise((ok,no)=>{if(window.YT&&YT
 function vdOff(){clearInterval(vdOff.tm);clearTimeout(vdOff.to);if(VP){try{VP.destroy()}catch(e){}VP=null}}
 function vdFail(){const x=IX&&IX.v,b=$('#vbox');if(!x||!b||IX.rdy)return;clearTimeout(vdOff.to);b.innerHTML=`<div class="vfail"><p>Видео не загрузилось. Проверь интернет или VPN.</p><a class="pill" href="https://www.youtube.com/watch?v=${x.yt}&t=${x.a}s" target="_blank" rel="noopener">Открыть на YouTube</a><button class="pill" onclick="vdLoad()">Ещё раз</button></div>`}
 function vdLoad(){const x=IX.v,me=IX;vdOff();IX.rdy=0;$('#vbox').innerHTML='<div id="vyt"></div>';vdOff.to=setTimeout(vdFail,15000);
- vdApi().then(()=>{if(IX!==me)return;VP=new YT.Player('vyt',{width:'100%',height:'100%',videoId:x.yt,playerVars:{start:x.a,playsinline:1,rel:0,modestbranding:1,cc_lang_pref:'en',hl:'ru'},
-  events:{onReady:()=>{if(IX===me){me.rdy=1;clearTimeout(vdOff.to)}},onError:()=>{me.rdy=0;vdFail()}}});
+ vdApi().then(()=>{if(IX!==me)return;VP=new YT.Player('vyt',{width:'100%',height:'100%',videoId:x.yt,playerVars:{start:x.a,playsinline:1,rel:0,modestbranding:1,hl:'ru'},
+  events:{onReady:()=>{if(IX===me){me.rdy=1;clearTimeout(vdOff.to);vdCCset()}},onApiChange:()=>{if(IX===me)vdCCset()},onStateChange:e=>{if(IX===me&&e.data===1)vdCCset()},onError:()=>{me.rdy=0;vdFail()}}});
   /* отрывок заканчивается в точке b; для одного вопроса — примерно через 14 секунд */
   vdOff.tm=setInterval(()=>{if(!me.rdy||!VP||!VP.getPlayerState||VP.getPlayerState()!==1)return;const t=VP.getCurrentTime();if(me.stop&&t>=me.stop&&t<me.stop+3){me.stop=0;VP.pauseVideo()}else if(t>=x.b&&t<x.b+3)VP.pauseVideo()},250)}).catch(()=>{if(IX===me)vdFail()})}
 function vdGo(t,len){if(!IX||!IX.rdy||!VP)return toast('Видео ещё загружается');speechSynthesis.cancel();IX.stop=len?Math.min(t+len,IX.v.b):0;VP.seekTo(t,true);VP.playVideo()}
 function vdBack(){if(VP&&IX.rdy){IX.stop=0;VP.seekTo(Math.max(IX.v.a,VP.getCurrentTime()-5),true);VP.playVideo()}}
 function vdRate(b){if(!VP||!IX.rdy)return;IX.slow=!IX.slow;VP.setPlaybackRate(IX.slow?.75:1);b.classList.toggle('done',IX.slow)}
-function vdCC(b){if(!VP||!IX.rdy)return;IX.cc=!IX.cc;try{if(IX.cc){VP.loadModule('captions');VP.setOption('captions','track',{languageCode:'en'})}else VP.unloadModule('captions')}catch(e){}b.classList.toggle('done',IX.cc)}
+/* YouTube может включить субтитры сам (настройка аккаунта или телефона), поэтому состояние выставляем при каждом запуске */
+function vdCCset(){if(!VP||!IX)return;try{if(IX.cc){VP.loadModule('captions');VP.setOption('captions','track',{languageCode:'en'})}else{VP.setOption('captions','track',{});VP.unloadModule('captions')}}catch(e){}}
+function vdCC(b){if(!IX.fin)return toast('Сначала ответь на слух. Субтитры откроются после проверки');if(!VP||!IX.rdy)return;IX.cc=!IX.cc;vdCCset();b.classList.toggle('done',IX.cc)}
 
 /* ===== задание ===== */
 function vdOpen(id){const x=VID.find(v=>v.id===id);ieOpen({kind:'V',t:x.t,v:x,a:[],min:0});
- ieBody([''],`<div id="vbox"></div><div class="vctl"><button class="pill" onclick="vdGo(IX.v.a)">▶ Сначала</button><button class="pill" onclick="vdBack()">−5 сек</button><button class="pill" onclick="vdRate(this)">Медленнее</button><button class="pill" onclick="vdCC(this)">Субтитры</button></div>`);
+ ieBody([''],`<div id="vbox"></div><div class="vctl"><button class="pill" onclick="vdGo(IX.v.a)">▶ Сначала</button><button class="pill" onclick="vdBack()">−5 сек</button><button class="pill" onclick="vdRate(this)">Медленнее</button><button class="pill" id="vcc" style="opacity:.45" onclick="vdCC(this)">Субтитры</button></div>`);
  vdLoad();vdShow()}
 const vdPlayBtn=(t,l)=>`<button class="vrp" onclick="vdGo(${Math.max(0,t-1)},14)">▶ ${l||vdT(t)}</button>`;
 function vdShow(){const x=IX.v;IX.fin=0;$('#ixp0').innerHTML=`<div class="mut" style="font-size:14px">${esc(x.en)}, ${x.y}. Уровень ${x.lv}</div><p style="margin:4px 0 12px">${esc(x.d)}</p>
  <details class="ctx" open><summary>Слова перед просмотром</summary><div class="wl" style="margin-top:8px">${x.w.map(w=>`<div class="wr" data-say="${esc(w[0])}"><div><b>${esc(w[0])}</b><small>${esc(w[1])}</small></div><span class="mut">🔊</span></div>`).join('')}</div></details>
- <p class="mut" style="font-size:14px;margin:14px 0 0">Первый раз смотри без субтитров. Вопросы идут в том же порядке, что и события.</p>
+ <p class="mut" style="font-size:14px;margin:14px 0 0">Отвечай на слух: субтитры откроются после проверки. Вопросы идут в том же порядке, что и события.</p>
  ${x.q.map((q,i)=>{const bt=(v,l)=>`<button class="opt" data-q="${i}" data-v="${v}">${esc(l)}</button>`;
   return`<div class="iq"><div class="qt"><b>${i+1}</b><span>${esc(q[1]).replace('___',`<input data-q="${i}" aria-label="Ответ ${i+1}" autocapitalize="off" autocorrect="off" autocomplete="off" spellcheck="false">`)}</span></div>${q[0]==='mc'?`<div class="opts">${q[2].map((o,j)=>bt(String(j),o)).join('')}</div>`:q[0]==='tf'?`<div class="tf3">${bt('TRUE','TRUE')}${bt('FALSE','FALSE')}</div>`:''}<div style="margin:10px 0 0 30px">${vdPlayBtn(q[q.length-1],'это место')}</div></div>`}).join('')}`;
  $('#ixp0').scrollTop=0;$('#ixf').innerHTML='<button class="btn" onclick="vdEnd()">Проверить</button>';
@@ -205,8 +207,8 @@ function vdEnd(){const x=IX.v,n=x.q.length,got=x.q.filter((_,i)=>IX.a[i]).length
  if(got<n&&!confirm(`Без ответа: ${n-got}. Проверить сейчас?`))return;
  let ok=0;const r=x.q.map((q,i)=>{const v=IX.a[i],g=ieOk(q,v);if(g)ok++;const mc=q[0]==='mc',an=mc?q[2][q[3]]:q[2].split('|')[0],sh=!v?'нет ответа':mc?q[2][+v]:v;
   return`<div class="rv"><div class="en">${esc(q[1].replace('___','…'))}</div><div class="r ${g?'ok':'bad'}">${g?'Верно: '+esc(an):`${esc(sh)} → ${esc(an)}`}</div><div class="mut">${esc(q[q.length-2])}</div><div style="margin-top:8px">${vdPlayBtn(q[q.length-1])}</div></div>`}).join('');
- const D=vdS(),was=D[x.id],nw=x.w.filter(w=>!S.my.some(m=>m.en===w[0])).length;if(!was||ok>parseInt(was))D[x.id]=ok+'/'+n;addXP(was?Math.ceil(ok/2):ok+5);save();sfx('win');IX.fin=1;
- $('#ixp0').innerHTML=`<div class="bigb">${ok}/${n}</div><p class="mut" style="margin:8px 0 4px">${ok===n?'Всё верно. Теперь посмотри сцену ещё раз и повторяй за актёрами.':ok>=n*.7?'Хорошо. Пересмотри места с ошибками.':'Сцена трудная. Включи субтитры, посмотри ещё раз и попробуй снова.'}</p>
+ const D=vdS(),was=D[x.id],nw=x.w.filter(w=>!S.my.some(m=>m.en===w[0])).length;if(!was||ok>parseInt(was))D[x.id]=ok+'/'+n;addXP(was?Math.ceil(ok/2):ok+5);save();sfx('win');IX.fin=1;$('#vcc').style.opacity='';
+ $('#ixp0').innerHTML=`<div class="bigb">${ok}/${n}</div><p class="mut" style="margin:8px 0 4px">${ok===n?'Всё верно. Теперь посмотри сцену ещё раз и повторяй за актёрами.':ok>=n*.7?'Хорошо. Пересмотри места с ошибками.':'Сцена трудная. Теперь можно включить субтитры: посмотри ещё раз, а потом попробуй снова без них.'}</p>
  <div class="sec">Выражение из сцены</div><div class="card"><b style="font:600 21px var(--serif)">${esc(x.f[0])}</b><p class="mut" style="margin:4px 0 10px">${esc(x.f[1])}</p>${vdPlayBtn(x.f[2],'услышать в фильме')} <button class="vrp" data-say="${esc(x.f[0])}">🔊 диктор</button></div>
  ${nw?`<button class="btn g" id="vwd" onclick="vdWords()">Добавить слова в повторение: ${nw}</button>`:''}
  <button class="btn g" style="margin-top:8px" onclick="vdSay('${x.id}')">Рассказать вслух по теме сцены</button>
