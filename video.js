@@ -168,9 +168,9 @@ const vdS=()=>S.vd||(S.vd={});
 const vdT=t=>`${Math.floor(t/60)}:${String(Math.round(t)%60).padStart(2,'0')}`;
 const vdN=()=>Object.keys(S.vd||{}).length;
 function vVideo(){const D=S.vd||{};let lv='',h=`<header class="top"><div><div class="hello">Отрывки из фильмов</div><h1>Видео</h1></div><div class="stats"><div><b>${vdN()}/${VID.length}</b>разобрано</div></div></header>
- <p class="mut" style="margin:-6px 0 14px;font-size:15px">Посмотри сцену целиком, потом ответь на вопросы. К любому вопросу можно включить нужное место ещё раз.</p>`;
+ <p class="mut" style="margin:-6px 0 14px;font-size:15px">К каждой сцене 7 заданий: от слов и простых вопросов до диктанта и пересказа.</p>`;
  VID.forEach(x=>{if(x.lv!==lv){if(lv)h+='</div>';lv=x.lv;h+=`<div class="toc-h"><b>${lv}</b><small>${LV[lv]||''}</small></div><div class="toc">`}
-  h+=`<button class="vcard" onclick="vdOpen('${x.id}')"><span class="vth"><img src="https://i.ytimg.com/vi/${x.yt}/mqdefault.jpg" alt="" loading="lazy" onerror="this.remove()"><i>${vdT(x.b-x.a)}</i></span><span class="b"><b>${esc(x.t)}</b><small>${esc(x.d)}</small>${D[x.id]?`<em>✓ ${D[x.id]}</em>`:''}</span></button>`});
+  h+=`<button class="vcard" onclick="vdOpen('${x.id}')"><span class="vth"><img src="https://i.ytimg.com/vi/${x.yt}/mqdefault.jpg" alt="" loading="lazy" onerror="this.remove()"><i>${vdT(x.b-x.a)}</i></span><span class="b"><b>${esc(x.t)}</b><small>${esc(x.d)}</small>${vdDone(x.id)?`<em>${vdDone(x.id)===VST.length?'✓ все задания':`заданий: ${vdDone(x.id)} из ${VST.length}`}</em>`:''}</span></button>`});
  $('#view').innerHTML=h+`</div><p class="mut" style="font-size:13px;margin:14px 2px 0">Ролики показывает YouTube с каналов киностудий и их партнёров. Нужен интернет. Перед роликом может быть реклама.</p>`}
 
 /* ===== плеер: официальный встроенный YouTube ===== */
@@ -188,31 +188,73 @@ function vdBack(){if(VP&&IX.rdy){IX.stop=0;VP.seekTo(Math.max(IX.v.a,VP.getCurre
 function vdRate(b){if(!VP||!IX.rdy)return;IX.slow=!IX.slow;VP.setPlaybackRate(IX.slow?.75:1);b.classList.toggle('done',IX.slow)}
 /* YouTube может включить субтитры сам (настройка аккаунта или телефона), поэтому состояние выставляем при каждом запуске */
 function vdCCset(){if(!VP||!IX)return;try{if(IX.cc){VP.loadModule('captions');VP.setOption('captions','track',{languageCode:'en'})}else{VP.setOption('captions','track',{});VP.unloadModule('captions')}}catch(e){}}
-function vdCC(b){if(!IX.fin)return toast('Сначала ответь на слух. Субтитры откроются после проверки');if(!VP||!IX.rdy)return;IX.cc=!IX.cc;vdCCset();b.classList.toggle('done',IX.cc)}
+function vdCC(b){if(!IX.cap)return toast('Сначала выполни задание на слух. Субтитры откроются после проверки');if(!VP||!IX.rdy)return;IX.cc=!IX.cc;vdCCset();b.classList.toggle('done',IX.cc)}
 
 /* ===== задание ===== */
 function vdOpen(id){const x=VID.find(v=>v.id===id);ieOpen({kind:'V',t:x.t,v:x,a:[],min:0});
  ieBody([''],`<div id="vbox"></div><div class="vctl"><button class="pill" onclick="vdGo(IX.v.a)">▶ Сначала</button><button class="pill" onclick="vdBack()">−5 сек</button><button class="pill" onclick="vdRate(this)">Медленнее</button><button class="pill" id="vcc" style="opacity:.45" onclick="vdCC(this)">Субтитры</button></div>`);
- vdLoad();vdShow()}
-const vdPlayBtn=(t,l)=>`<button class="vrp" onclick="vdGo(${Math.max(0,t-1)},14)">▶ ${l||vdT(t)}</button>`;
-function vdShow(){const x=IX.v;IX.fin=0;$('#ixp0').innerHTML=`<div class="mut" style="font-size:14px">${esc(x.en)}, ${x.y}. Уровень ${x.lv}</div><p style="margin:4px 0 12px">${esc(x.d)}</p>
- <details class="ctx" open><summary>Слова перед просмотром</summary><div class="wl" style="margin-top:8px">${x.w.map(w=>`<div class="wr" data-say="${esc(w[0])}"><div><b>${esc(w[0])}</b><small>${esc(w[1])}</small></div><span class="mut">🔊</span></div>`).join('')}</div></details>
- <p class="mut" style="font-size:14px;margin:14px 0 0">Отвечай на слух: субтитры откроются после проверки. Вопросы идут в том же порядке, что и события.</p>
- ${x.q.map((q,i)=>{const bt=(v,l)=>`<button class="opt" data-q="${i}" data-v="${v}">${esc(l)}</button>`;
-  return`<div class="iq"><div class="qt"><b>${i+1}</b><span>${esc(q[1]).replace('___',`<input data-q="${i}" aria-label="Ответ ${i+1}" autocapitalize="off" autocorrect="off" autocomplete="off" spellcheck="false">`)}</span></div>${q[0]==='mc'?`<div class="opts">${q[2].map((o,j)=>bt(String(j),o)).join('')}</div>`:q[0]==='tf'?`<div class="tf3">${bt('TRUE','TRUE')}${bt('FALSE','FALSE')}</div>`:''}<div style="margin:10px 0 0 30px">${vdPlayBtn(q[q.length-1],'это место')}</div></div>`}).join('')}`;
- $('#ixp0').scrollTop=0;$('#ixf').innerHTML='<button class="btn" onclick="vdEnd()">Проверить</button>';
- $('#ixb').onclick=e=>{const b=e.target.closest('.opt[data-q]');if(!b||IX.fin)return;IX.a[+b.dataset.q]=b.dataset.v;b.parentNode.querySelectorAll('.opt').forEach(o=>o.classList.toggle('sel',o===b))};
- $('#ixb').oninput=e=>{if(IX&&IX.kind==='V'&&e.target.matches('input[data-q]'))IX.a[+e.target.dataset.q]=e.target.value}}
-function vdEnd(){const x=IX.v,n=x.q.length,got=x.q.filter((_,i)=>IX.a[i]).length;if(!got)return toast('Ответь хотя бы на один вопрос');
- if(got<n&&!confirm(`Без ответа: ${n-got}. Проверить сейчас?`))return;
- let ok=0;const r=x.q.map((q,i)=>{const v=IX.a[i],g=ieOk(q,v);if(g)ok++;const mc=q[0]==='mc',an=mc?q[2][q[3]]:q[2].split('|')[0],sh=!v?'нет ответа':mc?q[2][+v]:v;
-  return`<div class="rv"><div class="en">${esc(q[1].replace('___','…'))}</div><div class="r ${g?'ok':'bad'}">${g?'Верно: '+esc(an):`${esc(sh)} → ${esc(an)}`}</div><div class="mut">${esc(q[q.length-2])}</div><div style="margin-top:8px">${vdPlayBtn(q[q.length-1])}</div></div>`}).join('');
- const D=vdS(),was=D[x.id],nw=x.w.filter(w=>!S.my.some(m=>m.en===w[0])).length;if(!was||ok>parseInt(was))D[x.id]=ok+'/'+n;addXP(was?Math.ceil(ok/2):ok+5);save();sfx('win');IX.fin=1;$('#vcc').style.opacity='';
- $('#ixp0').innerHTML=`<div class="bigb">${ok}/${n}</div><p class="mut" style="margin:8px 0 4px">${ok===n?'Всё верно. Теперь посмотри сцену ещё раз и повторяй за актёрами.':ok>=n*.7?'Хорошо. Пересмотри места с ошибками.':'Сцена трудная. Теперь можно включить субтитры: посмотри ещё раз, а потом попробуй снова без них.'}</p>
+ vdLoad();vdHub()}
+const vdPlayBtn=(t,l,len)=>`<button class="vrp" onclick="vdGo(${Math.max(0,t-1)},${len||14})">▶ ${l||vdT(t)}</button>`;
+/* ===== 7 заданий от лёгкого к сложному ===== */
+const VST=[['Слова','выбери перевод','Легко'],['Что ты услышал','отметь слова, которые звучат','Легко'],['Вопросы по сцене','выбор, пропуски, верно или нет','Средне'],['Порядок событий','расставь по очереди','Средне'],['Найди ошибку','одно слово в предложении неверное','Сложнее'],['Диктант','запиши фразу со слуха','Сложно'],['Пересказ','напиши своими словами','Сложно']];
+/* результаты: вопросы (3-е задание) лежат в S.vd, остальные в S.vs */
+const vdRes=(id,n)=>n===3?(S.vd||{})[id]:((S.vs||{})[id]||{})[n];
+const vdDone=id=>VST.filter((_,i)=>vdRes(id,i+1)).length;
+function vdCap(on){IX.cap=on;const b=$('#vcc');if(!b)return;b.style.opacity=on?'':'.45';if(!on&&IX.cc){IX.cc=false;b.classList.remove('done');vdCCset()}}
+function vdPane(h,f){$('#ixp0').innerHTML=h;$('#ixp0').scrollTop=0;$('#ixf').innerHTML=f||''}
+function vdHub(){const x=IX.v;IX.st=0;IX.fin=1;vdCap(false);let lv='';const nx=VST.findIndex((_,i)=>!vdRes(x.id,i+1));
+ vdPane(`<div class="mut" style="font-size:14px">${esc(x.en)}, ${x.y}. Уровень ${x.lv}</div><p style="margin:4px 0 6px">${esc(x.d)}</p><p class="mut" style="font-size:14px;margin:0">Сначала посмотри сцену целиком, потом иди по заданиям.</p>
+ ${VST.map((t,i)=>{const r=vdRes(x.id,i+1),hd=t[2]!==lv?`<div class="sec">${lv=t[2]}</div>`:'';return`${hd}<button class="li" style="margin-bottom:8px" onclick="vdStep(${i+1})"><span class="k">${i+1}</span><div><b>${t[0]}</b><small>${t[1]}</small></div><span class="st ${r?'ok':''}" style="white-space:nowrap">${r||''}</span></button>`}).join('')}
  <div class="sec">Выражение из сцены</div><div class="card"><b style="font:600 21px var(--serif)">${esc(x.f[0])}</b><p class="mut" style="margin:4px 0 10px">${esc(x.f[1])}</p>${vdPlayBtn(x.f[2],'услышать в фильме')} <button class="vrp" data-say="${esc(x.f[0])}">🔊 диктор</button></div>
- ${nw?`<button class="btn g" id="vwd" onclick="vdWords()">Добавить слова в повторение: ${nw}</button>`:''}
- <button class="btn g" style="margin-top:8px" onclick="vdSay('${x.id}')">Рассказать вслух по теме сцены</button>
- <div class="sec">Разбор</div>${r}`;$('#ixp0').scrollTop=0;
- $('#ixf').innerHTML='<button class="btn" onclick="ieClose()">Готово</button>'}
+ <button class="btn g" onclick="vdSay('${x.id}')">Рассказать вслух по теме сцены</button>`,nx<0?'<button class="btn" onclick="ieClose()">Готово</button>':`<button class="btn" onclick="vdStep(${nx+1})">${nx?'Дальше':'Начать'}: ${VST[nx][0].toLowerCase()}</button>`)}
+const vdHead=n=>`<div class="mut" style="font-size:14px">Задание ${n} из ${VST.length}, ${VST[n-1][2].toLowerCase()}</div><h2 style="margin:2px 0 6px">${VST[n-1][0]}</h2>`;
+const vdFoot='<div style="display:flex;gap:8px"><button class="btn g" style="flex:0 0 34%;margin:0" onclick="vdHub()">К списку</button><button class="btn" style="margin:0" onclick="vdCheck()">Проверить</button></div>';
+const vdQHTML=q=>q.map((q,i)=>{const bt=(v,l)=>`<button class="opt" data-q="${i}" data-v="${v}">${esc(l)}</button>`,t=q[q.length-1];
+ return`<div class="iq"><div class="qt"><b>${i+1}</b><span>${esc(q[1]).replace('___',`<input data-q="${i}" aria-label="Ответ ${i+1}" autocapitalize="off" autocorrect="off" autocomplete="off" spellcheck="false">`)}</span></div>${q[0]==='mc'?`<div class="opts">${q[2].map((o,j)=>bt(String(j),o)).join('')}</div>`:q[0]==='tf'?`<div class="tf3">${bt('TRUE','TRUE')}${bt('FALSE','FALSE')}</div>`:''}${typeof t==='number'?`<div style="margin:10px 0 0 30px">${vdPlayBtn(t,'это место')}</div>`:''}</div>`}).join('');
+function vdStep(n){const x=IX.v,e=VEX[x.id];IX.st=n;IX.fin=0;IX.a=[];vdCap(false);let h='';
+ if(n===1){IX.q=shuf(x.w).map(w=>{const o=shuf([w[1],...shuf(x.w.filter(v=>v!==w)).slice(0,2).map(v=>v[1])]);return['mc',w[0],o,o.indexOf(w[1]),'','']});h='<p class="mut">Эти слова помогут понять сцену.</p>'+vdQHTML(IX.q)}
+ if(n===2){IX.on={};IX.q=shuf([...e.h[0].split('|').map(w=>[w,1]),...e.h[1].split('|').map(w=>[w,0])]);h=`<p class="mut">Включи сцену и отметь слова, которые в ней звучат. Их ${e.h[0].split('|').length}.</p><div class="vchips">${IX.q.map((w,i)=>`<button class="pill" data-h="${i}">${esc(w[0])}</button>`).join('')}</div>`}
+ if(n===3){IX.q=x.q;h='<p class="mut">Отвечай на слух. Вопросы идут в том же порядке, что и события.</p>'+vdQHTML(x.q)}
+ if(n===4){IX.ord=[];IX.q=shuf(e.ev.map((t,i)=>[t,i]));if(IX.q.every((v,i)=>v[1]===i))IX.q.reverse();h=`<p class="mut">Нажимай на события в том порядке, в каком они происходят. Повторное нажатие отменяет.</p><div class="opts">${IX.q.map((v,i)=>`<button class="opt vord" data-o="${i}"><i></i><span>${esc(v[0])}</span></button>`).join('')}</div>`}
+ if(n===5){IX.q=e.fx;h=`<p class="mut">В каждом предложении одно слово не соответствует сцене. Найди его и нажми.</p>${e.fx.map((f,i)=>`<div class="iq"><div class="qt"><b>${i+1}</b><span>${f[0].split(' ').map(w=>`<button class="vw" data-x="${i}" data-w="${esc(w.replace(/[.,]/g,''))}">${esc(w)}</button>`).join(' ')}</span></div></div>`).join('')}`}
+ if(n===6){IX.q=e.dc;h=`<p class="mut">Слушай отрывок столько раз, сколько нужно, и запиши фразу целиком. Перевод подскажет, какую.</p>${e.dc.map((d,i)=>`<div class="iq"><div class="qt"><b>${i+1}</b><span>${esc(d[1])}</span></div><div style="margin:0 0 10px 30px">${vdPlayBtn(d[2],'слушать',8)}</div><input class="vdi" data-q="${i}" aria-label="Фраза ${i+1}" placeholder="Что сказал герой?" autocapitalize="off" autocorrect="off" autocomplete="off" spellcheck="false"></div>`).join('')}`}
+ if(n===7){const mn={A2:30,B1:45,B2:60,C1:70}[x.lv];IX.mn=mn;h=`<p>What happens in this scene? Напиши не меньше ${mn} слов на английском. Постарайся использовать слова из списка:</p><div class="vchips" id="vuse">${x.w.map(w=>`<span class="pill" title="${esc(w[1])}">${esc(w[0])}</span>`).join('')}</div><textarea class="ieta" id="vtx" aria-label="Пересказ" placeholder="At the beginning…">${esc((S.vt||{})[x.id]||'')}</textarea><div class="wc"><span>Минимум ${mn} слов</span><b id="vwc"></b></div>`}
+ vdPane(vdHead(n)+h,vdFoot);if(n===7)vdType();
+ $('#ixb').onclick=vdTap;$('#ixb').oninput=ev=>{if(!IX||IX.kind!=='V')return;if(ev.target.id==='vtx')vdType();else if(ev.target.dataset.q!==undefined)IX.a[+ev.target.dataset.q]=ev.target.value}}
+function vdTap(ev){if(!IX||IX.kind!=='V'||IX.fin)return;const b=ev.target.closest('[data-v],[data-h],[data-o],[data-x]');if(!b)return;const d=b.dataset;
+ if(d.v!==undefined){IX.a[+d.q]=d.v;b.parentNode.querySelectorAll('.opt').forEach(o=>o.classList.toggle('sel',o===b))}
+ else if(d.h!==undefined){IX.on[d.h]=!IX.on[d.h];b.classList.toggle('done',IX.on[d.h])}
+ else if(d.o!==undefined){const i=+d.o,p=IX.ord.indexOf(i);p<0?IX.ord.push(i):IX.ord.splice(p,1);document.querySelectorAll('.vord').forEach(o=>{const k=IX.ord.indexOf(+o.dataset.o);o.classList.toggle('sel',k>=0);o.firstChild.textContent=k<0?'':k+1})}
+ else{IX.a[+d.x]=d.w;document.querySelectorAll(`.vw[data-x="${d.x}"]`).forEach(o=>o.classList.toggle('sel',o===b))}}
+/* какие слова из списка уже использованы: основа слова, чтобы засчитывались формы */
+const vdUsed=(w,t)=>{const k=w.toLowerCase().replace(/^(to be|to|an?|the) /,'').replace(/\(.*\)/,'').split(/[^a-z]+/).filter(v=>v.length>2).sort((a,b)=>b.length-a.length)[0]||w;return new RegExp('\\b'+k.slice(0,Math.max(4,k.length-2)),'i').test(t)};
+function vdType(){const t=$('#vtx').value,x=IX.v;(S.vt||(S.vt={}))[x.id]=t;clearTimeout(vdType.t);vdType.t=setTimeout(save,600);$('#vwc').textContent=ieWc(t);[...$('#vuse').children].forEach((c,i)=>c.classList.toggle('done',vdUsed(x.w[i][0],t)))}
+/* диктант: сравниваем слова, сокращения раскрываем */
+const vdNm=s=>s.toLowerCase().replace(/[’`]/g,"'").replace(/can't|cannot/g,'can not').replace(/won't/g,'will not').replace(/n't/g,' not').replace(/'re/g,' are').replace(/'m/g,' am').replace(/'s/g,' is').replace(/'ll/g,' will').replace(/'ve/g,' have').replace(/anymore/g,'any more').replace(/[^a-z0-9 ]/g,' ').trim().split(/\s+/).filter(Boolean);
+function vdLcs(a,b){const D=Array.from({length:a.length+1},()=>Array(b.length+1).fill(0));for(let i=a.length-1;i>=0;i--)for(let j=b.length-1;j>=0;j--)D[i][j]=a[i]===b[j]?D[i+1][j+1]+1:Math.max(D[i+1][j],D[i][j+1]);const hit=new Set;let i=0,j=0;while(i<a.length&&j<b.length){if(a[i]===b[j]){hit.add(i);i++;j++}else if(D[i+1][j]>=D[i][j+1])i++;else j++}return hit}
+function vdCheck(){const x=IX.v,e=VEX[x.id],n=IX.st,ask=(g,t)=>g?g<t&&!confirm(`Без ответа: ${t-g}. Проверить сейчас?`):(toast('Сначала ответь'),true);let ok=0,all=0,r='';
+ const row=(t,g,l,c,p)=>`<div class="rv"><div class="en">${t}</div><div class="r ${g?'ok':'bad'}">${l}</div>${c?`<div class="mut">${c}</div>`:''}${p||''}</div>`;
+ if(n===1||n===3){const Q=IX.q;all=Q.length;if(ask(Q.filter((_,i)=>IX.a[i]).length,all))return;
+  r=Q.map((q,i)=>{const v=IX.a[i],g=ieOk(q,v);if(g)ok++;const mc=q[0]==='mc',an=mc?q[2][q[3]]:q[2].split('|')[0],sh=!v?'нет ответа':mc?q[2][+v]:v,t=q[q.length-1];
+   return row(esc(q[1].replace('___','…')),g,g?(n===1?esc(an):'Верно: '+esc(an)):`${esc(sh)} → ${esc(an)}`,n===3?esc(q[q.length-2]):'',typeof t==='number'?`<div style="margin-top:8px">${vdPlayBtn(t)}</div>`:'')}).join('')}
+ if(n===2){const on=Object.values(IX.on).filter(Boolean).length;if(!on)return toast('Отметь хотя бы одно слово');all=IX.q.length;
+  r=IX.q.map((w,i)=>{const g=!!IX.on[i]===!!w[1];if(g)ok++;return row(esc(w[0]),g,g?(w[1]?'Звучит, верно':'Не звучит, верно'):(w[1]?'Звучит, ты пропустил':'Этого слова в сцене нет'))}).join('')}
+ if(n===4){all=e.ev.length;if(IX.ord.length<all)return toast('Расставь все события');
+  r=e.ev.map((t,i)=>{const g=IX.q[IX.ord[i]][1]===i;if(g)ok++;return row(`${i+1}. ${esc(t)}`,g,g?'На своём месте':`У тебя здесь: ${esc(IX.q[IX.ord[i]][0])}`)}).join('')}
+ if(n===5){all=e.fx.length;if(ask(e.fx.filter((_,i)=>IX.a[i]).length,all))return;
+  r=e.fx.map((f,i)=>{const g=IX.a[i]===f[1];if(g)ok++;return row(esc(f[0]),g,g?`Верно: ${esc(f[1])} → ${esc(f[2])}`:`${esc(IX.a[i]||'нет ответа')}. Ошибка в слове ${esc(f[1])} → ${esc(f[2])}`)}).join('')}
+ if(n===6){if(ask(e.dc.filter((_,i)=>(IX.a[i]||'').trim()).length,e.dc.length))return;
+  r=e.dc.map((d,i)=>{const a=vdNm(d[0]),b=vdNm(IX.a[i]||''),h=vdLcs(a,b);ok+=h.size;all+=a.length;const g=h.size===a.length&&b.length===a.length;
+   return row(esc(d[0]),g,g?'Всё верно':`Ты написал: ${esc(IX.a[i]||'ничего')}`,g?'':`Пропущено или неверно: ${a.filter((_,k)=>!h.has(k)).map(esc).join(', ')||'есть лишние слова'}`,`<div style="margin-top:8px">${vdPlayBtn(d[2],'',8)} <button class="vrp" data-say="${esc(d[0])}">🔊 диктор</button></div>`)}).join('')}
+ let sc=`${ok}/${all}`,tx='';
+ if(n===7){tx=$('#vtx').value.trim();const wc=ieWc(tx),u=x.w.filter(w=>vdUsed(w[0],tx)).length;if(wc<Math.round(IX.mn*.6))return toast(`Напиши ещё: сейчас слов ${wc}, нужно ${IX.mn}`);ok=8;all=8;sc='✓';
+  r=`<p>${wc} слов${wc<IX.mn?`, лучше хотя бы ${IX.mn}`:''}. Слов из списка: ${u}${u<3?', попробуй добавить ещё':''}.</p><div id="vlt"></div><details class="ctx rule"><summary>Образец пересказа</summary><div class="mdl">${esc(e.sm)}</div></details><button class="btn g" style="margin-top:12px" onclick="vdAI()">Скопировать запрос для проверки в ИИ</button>`}
+ const was=vdRes(x.id,n),bt=!was||ok>parseInt(was);if(bt){if(n===3)vdS()[x.id]=sc;else{S.vs=S.vs||{};(S.vs[x.id]=S.vs[x.id]||{})[n]=sc}}
+ addXP(was?2:n===3?ok+5:n>5?8:5);save();sfx('win');IX.fin=1;vdCap(true);const p=ok/all,nw=n===1?x.w.filter(w=>!S.my.some(m=>m.en===w[0])).length:0;
+ vdPane(`${vdHead(n)}${n===7?'':`<div class="bigb">${sc}</div><p class="mut" style="margin:8px 0 4px">${p===1?'Всё верно.':p>=.7?'Хорошо. Посмотри места с ошибками.':n===1?'Повтори слова и попробуй снова.':'Трудно, это нормально. Включи субтитры, посмотри сцену ещё раз и попробуй снова.'}</p>`}
+ ${nw?`<button class="btn g" id="vwd" onclick="vdWords()">Добавить слова в повторение: ${nw}</button>`:''}${n===7?'':'<div class="sec">Разбор</div>'}${r}
+ <button class="btn g" style="margin-top:14px" onclick="vdStep(${n})">${n===7?'Исправить текст':'Пройти ещё раз'}</button>`,`<div style="display:flex;gap:8px"><button class="btn g" style="flex:0 0 34%;margin:0" onclick="vdHub()">К списку</button>${n<VST.length?`<button class="btn" style="margin:0" onclick="vdStep(${n+1})">Дальше: ${VST[n][0].toLowerCase()}</button>`:'<button class="btn" style="margin:0" onclick="ieClose()">Готово</button>'}</div>`);
+ if(n===7){IX.tx=tx;ltShow($('#vlt'),tx,false)}}
+function vdAI(){const x=IX.v;ieCopy(`You are an English teacher. I am a ${x.lv} student. I watched a short scene from the film "${x.en}" and wrote a summary. Correct my mistakes, explain them in Russian, and show an improved version that keeps my ideas and is suitable for level ${x.lv}.\n\nMY SUMMARY:\n${IX.tx}`)}
 function vdWords(){let n=0;IX.v.w.forEach(w=>{if(!S.my.some(m=>m.en===w[0]))n+=pushWord(w[0],w[1],'')});save();$('#vwd').remove();toast(`Добавлено слов: ${n}. Они придут в «Повторении»`)}
 function vdSay(id){const x=VID.find(v=>v.id===id);ieClose();startLesson({q:[exTalk([...x.say,x.lv])],review:1,label:'talk'})}
