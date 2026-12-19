@@ -315,6 +315,11 @@ select{width:100%;background:var(--card);border:1.5px solid var(--line);color:va
 <script src="extras.js"></script>
 <script src="coach.js"></script>
 <script src="course_b2c1.js"></script>
+<script src="plus_a1.js"></script>
+<script src="plus_a2.js"></script>
+<script src="plus_b1.js"></script>
+<script src="plus_b2c1.js"></script>
+<script src="plus_core.js"></script>
 <script src="gen.js"></script>
 <script src="place.js"></script>
 <script src="ielts_data.js"></script>
@@ -345,12 +350,13 @@ const UNITS=COURSE.map((u,ui)=>{const t=TX[u.id];return{...u,ui,
   q:t.q.map((q,i)=>({q:q[0],a:q[1],d:q[2]?q[2].split('|'):null,tf:!q[2]&&(q[1]==='T'||q[1]==='F'),key:'r|'+u.id+'|'+i}))}:null}});
 const UMAP=Object.fromEntries(UNITS.map(u=>[u.id,u]));
 
-const LESSONS=[{n:'Слова',d:'слова в примерах, вставляешь и говоришь сам'},{n:'Правило',d:'объяснение и ответы своими словами'},{n:'Скажи сам',d:'фразы вслух и короткое письмо о себе'},{n:'Живой текст',d:'слушаешь, отвечаешь, пересказываешь'},{n:'Разговор',d:'вопросы о тебе и диалог по ролям'},{n:'Проверка',d:'пишешь сам, нужно 80%'}];
+const LESSONS=[{n:'Слова',d:'первые слова темы в примерах'},{n:'Правило',d:'объяснение и ответы своими словами'},{n:'Слова, часть 2',d:'ещё слова по теме, говоришь фразы сам'},{n:'Практика правила',d:'много заданий на правило и перевод'},{n:'Скажи сам',d:'фразы вслух и короткое письмо о себе'},{n:'Живой текст',d:'слушаешь, отвечаешь, пересказываешь'},{n:'Разговор',d:'вопросы о тебе и диалог по ролям'},{n:'Проверка',d:'пишешь сам, нужно 80%'}];
 const TEST=LESSONS.length-1;
 
-function blank(){return{v:3,xp:0,goal:30,sound:true,days:{},units:{},srs:{},my:[],tx:{},ok:0,no:0,best:0}}
+function blank(){return{v:4,xp:0,goal:30,sound:true,days:{},units:{},srs:{},my:[],tx:{},ok:0,no:0,best:0}}
 function migrate(s){if(!s)return s;
  if((s.v||2)<3){Object.values(s.units||{}).forEach(x=>{if(x.l&&x.l.length>=4)x.l.splice(3,0,0)});s.v=3} // новый урок «Текст» встал 4-м
+ if(s.v<4){Object.values(s.units||{}).forEach(x=>{if(x.l){while(x.l.length<5)x.l.push(0);const p=x.placed?1:0;x.l.splice(2,0,p,p)}});s.v=4} // новые уроки «Слова, часть 2» и «Практика правила» встали 3-м и 4-м
  if(!s.err){s.err={};Object.keys(s.srs||{}).forEach(k=>{if(s.srs[k].b===0&&!/^m\|/.test(k))s.err[k]={n:1,ok:0}})} // журнал ошибок из уже сделанных ошибок
  return s}
 function load(){let s=null;try{s=JSON.parse(localStorage.getItem(KEY))}catch(e){}
@@ -362,10 +368,12 @@ try{navigator.storage&&navigator.storage.persist&&navigator.storage.persist()}ca
 const U=id=>{const s=S.units[id]||(S.units[id]={l:[],best:0});while(s.l.length<TEST)s.l.push(0);return s};
 const unitDone=u=>U(u.id).best>=80;
 /* модули по 3–5 юнитов: в конце модуля контрольная, в конце уровня экзамен */
-const BLOCKS=[['Знакомство',0,3],['Мой день',4,7],['Дом и умения',8,10],['Прошлое и планы',11,15],['Что было и как долго',16,18],['Условия и результаты',19,21],['Истории и сожаления',22,24],['Догадки и привычки',25,26],['Акцент и стиль',27,29],['Гипотезы и деловой язык',30,31]]
- .filter(x=>x[1]<UNITS.length).map(([n,a,z],i)=>{z=Math.min(z,UNITS.length-1);return{i,n,a,z,lvl:UNITS[a].lvl,us:UNITS.slice(a,z+1)}});
+const BLOCKS=MODS.map(([n,c,f],i)=>{const a=UMAP[f].ui,z=MODS[i+1]?UMAP[MODS[i+1][2]].ui-1:UNITS.length-1;return{i,c,n,a,z,lvl:UNITS[a].lvl,us:UNITS.slice(a,z+1)}});
 const blockOf=u=>BLOCKS.find(b=>u.ui>=b.a&&u.ui<=b.z);
-const cpBest=i=>(S.cp||{})[i]||0,cpPass=i=>cpBest(i)>=80,cpOpen=i=>BLOCKS[i].us.every(unitDone);
+const cpKey=i=>BLOCKS[i].c,cpBest=i=>(S.cp||{})[cpKey(i)]||0,cpPass=i=>cpBest(i)>=80,cpOpen=i=>BLOCKS[i].us.every(unitDone);
+/* тест на уровень засчитал соседние юниты раньше, чем появились новые: засчитываем и новые среди них */
+function fitNew(){if((S.cv||1)<2){UNITS.forEach((u,i)=>{if(!u.nw||!i)return;const p=U(UNITS[i-1].id),s=U(u.id);if(p.placed&&!s.best&&!s.l.some(Boolean)){s.l=s.l.map(()=>1);s.best=80;s.placed=1}});BLOCKS.forEach(b=>{if(b.us.every(u=>U(u.id).placed)&&!cpBest(b.i)){S.cp=S.cp||{};S.cp[b.c]=80}});S.cv=2;save()}}
+fitNew();
 const lvlBlock=l=>BLOCKS.filter(b=>b.lvl===l).pop();
 const exBest=l=>(S.ex||{})[l],exPass=l=>(exBest(l)||0)>=70;
 const EXF={A1:'в формате Cambridge A1 Movers',A2:'в формате Cambridge A2 Key (KET)',B1:'в формате Cambridge B1 Preliminary (PET)',B2:'в формате Cambridge B2 First (FCE)',C1:'в формате Cambridge C1 Advanced (CAE)'};
@@ -439,7 +447,7 @@ function exWord(w,type){
  return{k:'type',key:w.key,kind:'Письмо',title:'Напиши по-английски',big:w.ru,ans:w.en,sayAfter:w.en}}
 /* новое слово: угадай перевод по примеру (ошибка здесь не считается — это знакомство со словом) */
 function exNew(w){const e=exWord(w,'w2ru');return{...e,kind:'Новое слово',title:w.ex?'Угадай перевод по примеру':'Угадай перевод',sent:w.ex?w.ex.replace(new RegExp('\\b('+reEsc(w.en)+')\\b','i'),'[$1]'):null,say:w.en,free:1,nw:w,sayAfter:w.ex||w.en}}
-function exGram(g){const has=g.q.includes('___');
+function exGram(g){const has=g.q.includes('___');g={...g,a:g.a.split(' || ')[0]};
  return{k:'choice',key:g.key,kind:'Грамматика',title:has?'Выбери правильный вариант':'Выбери ответ',sent:g.q,opts:shuf([g.a,...g.d]),ans:g.a,
   sayAfter:has?g.q.replace('___',g.a).replace(/\s*\([^)]*\)/g,''):g.a}}
 function exOrder(o,u){const toks=o.en.split(' ');const low=toks.map(t=>t.toLowerCase());
@@ -448,7 +456,7 @@ function exOrder(o,u){const toks=o.en.split(' ');const low=toks.map(t=>t.toLower
 function exTypeS(o){return{k:'type',key:o.key,kind:'Перевод',title:'Переведи на английский',big:o.ru,ans:o.en,sayAfter:o.en,long:1}}
 /* формат «репетитор»: ответ пишешь или говоришь сам; при ошибке — повтор с вариантами */
 function exGramT(g){if(!g.q.includes('___'))return exGram(g);
- return{k:'type',key:g.key,kind:'Грамматика',title:'Впиши пропущенное',sent:g.q,ans:g.a.replace(/ … /g,' '),hint:g.a.includes('…')?'Впиши обе части через пробел':'',sayAfter:g.q.replace('___',g.a).replace(/\s*\([^)]*\)/g,''),alt:exGram(g)}}
+ return{k:'type',key:g.key,kind:'Грамматика',title:'Впиши пропущенное',sent:g.q,ans:g.a.replace(/ … /g,' '),hint:g.a.includes('…')?'Впиши обе части через пробел':'',sayAfter:g.q.replace('___',g.a.split(' || ')[0]).replace(/\s*\([^)]*\)/g,''),alt:exGram(g)}}
 function exWordT(w){return fillable(w)?{...exFill(w,1),alt:exFill(w)}:{...exWord(w,'typew'),alt:exWord(w,'ru2w')}}
 function exSayO(o){return{...exSay([o.ru,o.en]),key:o.key}}
 function exWrite(u){const w=WRITE[u.id];return w?{k:'write',kind:'Письмо',u,task:w[0],model:w[1]}:null}
@@ -550,7 +558,7 @@ function buildCheck(bi){const b=BLOCKS[bi],q=[],w=(e,u)=>e&&{...e,u};
  shuf(b.us.filter(u=>u.tx)).slice(0,2).forEach(u=>q.push(...shuf(u.tx.q).slice(0,2).map(x=>w(exQ(x,u.tx,'read'),u))));
  const du=rnd(b.us);q.push(w(exDict(rnd(du.ord).en),du));
  const t=shuf(q.filter(Boolean)).slice(0,30);
- return[{k:'sec',kind:`Контрольная ${bi+1}`,n:b.n,d:`${t.length} заданий по юнитам ${b.a+1}–${b.z+1}: грамматика, слова, перевод, чтение и диктант. Подсказок и повторов нет. Чтобы открыть следующий модуль, нужно 80%. Ошибки попадут в «Работу над ошибками».`},...t]}
+ return[{k:'sec',kind:`Контрольная ${bi+1}`,n:b.n,d:`${t.length} заданий по юнитам ${b.a+1}–${b.z+1}: грамматика, слова, перевод, чтение и диктант. Подсказок и повторов нет. Для сдачи нужно 80%. Ошибки попадут в «Работу над ошибками».`},...t]}
 /* экзамен уровня: 5 частей, как у Cambridge — чтение, аудирование, грамматика и лексика, письмо, говорение */
 function buildExam(l){const us=UNITS.filter(u=>u.lvl===l),tu=shuf(us.filter(u=>u.tx)),w=(e,u)=>e&&{...e,u},out=[];
  const part=(n,d,arr)=>{arr=arr.filter(Boolean);if(arr.length)out.push({k:'sec',kind:`Экзамен ${l}, часть ${out.filter(x=>x.k==='sec').length+1}`,n,d},...arr.map(e=>({...e,sec:n})))};
@@ -561,32 +569,18 @@ function buildExam(l){const us=UNITS.filter(u=>u.lvl===l),tu=shuf(us.filter(u=>u
  part('Письмо','Короткий текст о себе по теме — хотя бы 3 предложения.',[exWrite(rnd(us.filter(u=>WRITE[u.id])))]);
  part('Говорение','Ответь вслух полными предложениями.',shuf(TALK.filter(t=>t[3]===l)).slice(0,2).map(t=>({...exTalk(t),min:l==='A1'?3:6})));
  return out}
-function buildLesson(u,li){let q=[];const fw=u.words.filter(fillable),note={k:'note',u,li};
- if(li===0){const nw=u.words.filter(w=>!(S.srs[w.key]&&S.srs[w.key].b>=3)),ws=shuf(nw.length>=4?nw:u.words);
-  q=[note,{k:'vocab',u},...ws.map(exWordT),...shuf(u.ord).slice(0,2).map(exSayO)]}
- else if(li===1)q=[note,{k:'theory',u},...shuf(u.gram).map(exGramT),...genItems(u,4).map(exGramT),...shuf(u.ord).slice(0,2).map(exTypeS)];
- else if(li===2)q=[note,...shuf(u.ord).map(exSayO),exWrite(u)];
- else if(li===3){const tx=u.tx;if(!tx)return buildLesson(u,2);const ss=shuf(tx.s);
+function buildLesson(u,li){let q=[];const note={k:'note',u,li};
+ if(li===0||li===2){const part=li?u.words.slice(12):u.words.slice(0,12),nw=part.filter(w=>!(S.srs[w.key]&&S.srs[w.key].b>=3)),ws=shuf(nw.length>=4?nw:part);
+  q=[note,{k:'vocab',u,ws:part},...ws.map(exWordT),...(li?[exMatch(part),...shuf(u.ord.slice(5)).slice(0,3).map(exSayO)]:shuf(u.ord.slice(0,5)).slice(0,2).map(exSayO))]}
+ else if(li===1)q=[note,{k:'theory',u},...shuf(u.gram.slice(0,9)).map(exGramT),...genItems(u,3).map(exGramT),...shuf(u.ord.slice(0,5)).slice(0,2).map(exTypeS)];
+ else if(li===3)q=[note,...shuf([...u.gram.slice(9).map(exGramT),...genItems(u,5).map(exGramT),...shuf(u.gram.slice(0,9)).slice(0,genItems(u,1).length?2:4).map(exGramT)]),...shuf(u.ord).slice(0,4).map(exTypeS),exDict(rnd(u.ord).en)];
+ else if(li===4)q=[note,...shuf(u.ord).slice(0,8).map(exSayO),exWrite(u)];
+ else if(li===5){const tx=u.tx;if(!tx)return buildLesson(u,4);const ss=shuf(tx.s);
   q=[note,...textSession(tx,'listen'),exRetell(tx),exShadow(ss[1].en,ss[1].ru),canMic()?exSpeak(ss[0].en,ss[0].ru,null,'Прочитай вслух'):exDict(ss[0].en,null)]}
- else if(li===4){const pool=TALK.filter(t=>t[3]===u.lvl),ds=DIALOGS.filter(d=>d.lvl===u.lvl);
-  q=[note,...shuf(pool).slice(0,3).map(exTalk),...(ds.length?dialogSession(ds[u.ui%ds.length]):[])]}
- else q=[note,...shuf([...shuf(u.gram).slice(0,4).map(exGramT),...genItems(u,2).map(exGramT),...shuf(u.words).slice(0,3).map(exWordT),...shuf(u.ord).slice(0,2).map(exTypeS),exDict(rnd(u.ord).en),...(u.tx?shuf(u.tx.q).slice(0,2).map(x=>exQ(x,u.tx,'read')):[])])];
+ else if(li===6){const pool=TALK.filter(t=>t[3]===u.lvl),own=UTALK[u.id]||[],ds=DIALOGS.filter(d=>d.lvl===u.lvl);
+  q=[note,...own.map(t=>exTalk([...t,u.lvl])),...shuf(pool).slice(0,Math.max(1,3-own.length)).map(exTalk),...(ds.length?dialogSession(ds[u.ui%ds.length]):[])]}
+ else q=[note,...shuf([...shuf(u.gram).slice(0,6).map(exGramT),...genItems(u,2).map(exGramT),...shuf(u.words).slice(0,5).map(exWordT),...shuf(u.ord).slice(0,3).map(exTypeS),exDict(rnd(u.ord).en),...(u.tx?shuf(u.tx.q).slice(0,2).map(x=>exQ(x,u.tx,'read')):[])])];
  return q.filter(Boolean).map(e=>e.k==='note'||e.k==='theory'?e:{...e,u:e.u||u})}
-function buildLessonOld(u,li){let q=[];const fw=u.words.filter(fillable);
- if(li===0){const ws=shuf(u.words);   // новое слово → сразу задание на него; каждые 3 слова — проверка «по-английски»
-  ws.forEach((w,i)=>{if(S.cards!==false&&!(S.srs[w.key]&&S.srs[w.key].b>=3))q.push(exNew(w));q.push(exWord(w,i%2?'listen':'ru2w'));if(i%3===2)q.push(exWord(rnd(ws.slice(i-2,i+1)),'ru2w'))})
-  q.push(...shuf(fw).slice(0,3).map(w=>exFill(w)));q.push(exMatch(u.words));shuf(u.words).slice(0,3).forEach(w=>q.push(exWord(w,'typew')))}
- else if(li===1){q.push({k:'theory',u});shuf(u.gram).forEach(g=>q.push(exGram(g)));shuf(u.ord).slice(0,2).forEach(o=>q.push(exOrder(o,u)))}
- else if(li===2){q=shuf([...u.ord.map(o=>exOrder(o,u)),...shuf(u.ord).slice(0,3).map(exTypeS),...shuf(u.gram).slice(0,3).map(exGram),...shuf(fw).slice(0,3).map(w=>exFill(w,1)),...shuf(u.words).slice(0,2).map(w=>exWord(w,'listen'))])}
- else if(li===3){const tx=u.tx;if(!tx)return buildLesson(u,2);
-  const ss=shuf(tx.s.map((s,i)=>({...s,i})));
-  q=[...textSession(tx,'listen'),
-   ...ss.slice(0,2).map(s=>canMic()?exSpeak(s.en,s.ru,null,'Прочитай вслух'):exDict(s.en,null)),
-   exDict(ss[2].en,null)]}
- else if(li===4){const sw=shuf(u.words).slice(0,4),so=shuf(u.ord);
-  q=[...sw.map(w=>canMic()?exSpeak(w.en,w.ru,w.key):exWord(w,'listen')),...so.slice(0,3).map(o=>canMic()?exSpeak(o.en,o.ru,o.key):exOrder(o,u)),...so.slice(2,5).map(o=>exDict(o.en,o.key)),...shuf(fw).slice(0,2).map(w=>exDict(w.ex,w.key)),exMatch(u.words)]}
- else q=shuf([...shuf(u.words).slice(0,3).map(w=>exWord(w)),...shuf(fw).slice(0,2).map(w=>exFill(w)),...shuf(u.gram).slice(0,4).map(exGram),...shuf(u.ord).slice(0,2).map(o=>exOrder(o,u)),exTypeS(rnd(u.ord)),exDict(rnd(u.ord).en),...(u.tx?shuf(u.tx.q).slice(0,2).map(x=>exQ(x,u.tx,'read')):[])]);
- return q.filter(Boolean)}
 function speakScore(target,heard){const t=norm(target).split(' '),h=norm(heard).split(' '),used=new Set(),hit=t.map(w=>{const i=h.findIndex((x,j)=>x===w&&!used.has(j));if(i>=0){used.add(i);return 1}return 0});return{p:hit.reduce((a,b)=>a+b,0)/t.length,hit}}
 function micListen(cb){let fired=false;const done=(a,err)=>{if(!fired){fired=true;cb(a,err)}};
  try{const r=new SR();r.lang='en-US';r.interimResults=false;r.maxAlternatives=5;r.continuous=false;
@@ -660,7 +654,7 @@ function showEx(){if(L.q[L.i]&&L.q[L.i].k==='gate'){plGate();return next()}stopA
  if(e.k==='theory'){B.innerHTML=`<div class="kind">Правило</div><h2 style="margin:6px 0 14px">${esc(e.u.s)}</h2><div class="theory">${e.u.th}</div>`;btn.textContent='Понятно, к упражнениям';btn.disabled=false;btn.onclick=next;return}
  if(e.k==='sec'){B.innerHTML=`<div class="kind">${esc(e.kind)}</div><h2 style="margin:6px 0 16px">${esc(e.n)}</h2><div class="tutor">${esc(e.d)}</div>`;btn.textContent='Начать';btn.disabled=false;btn.className='btn';btn.onclick=next;return}
  if(e.k==='note'){B.innerHTML=`<div class="kind">Юнит ${e.u.ui+1}, урок ${e.li+1} из ${LESSONS.length}</div><h2 style="margin:6px 0 4px">${esc(LESSONS[e.li].n)}</h2><div class="mut" style="margin-bottom:18px">${esc(e.u.t)}: ${esc(e.u.s)}</div><div class="tutor">${esc(TUTOR[e.li])}</div>`;btn.textContent='Начать';btn.disabled=false;btn.onclick=next;return}
- if(e.k==='vocab'){B.innerHTML=`<div class="kind">Слова урока</div><div class="title">Прочитай и послушай каждое слово в примере</div><p class="hint">Нажми на строку — услышишь пример. Дальше будешь вставлять эти слова сам.</p><div class="wl">${e.u.words.map(w=>`<div class="wr" data-say="${esc(w.ex||w.en)}"><div><b>${esc(w.en)}</b><small>${esc(w.ru)}</small>${w.ex?`<i class="vex">${esc(w.ex)}</i>`:''}</div><span class="mut">🔊</span></div>`).join('')}</div>`;btn.textContent='Я прочитал, дальше';btn.disabled=false;btn.onclick=next;return}
+ if(e.k==='vocab'){B.innerHTML=`<div class="kind">Слова урока</div><div class="title">Прочитай и послушай каждое слово в примере</div><p class="hint">Нажми на строку — услышишь пример. Дальше будешь вставлять эти слова сам.</p><div class="wl">${(e.ws||e.u.words).map(w=>`<div class="wr" data-say="${esc(w.ex||w.en)}"><div><b>${esc(w.en)}</b><small>${esc(w.ru)}</small>${w.ex?`<i class="vex">${esc(w.ex)}</i>`:''}</div><span class="mut">🔊</span></div>`).join('')}</div>`;btn.textContent='Я прочитал, дальше';btn.disabled=false;btn.onclick=next;return}
  if(e.k==='write')return showWrite(e,B,btn);
  if(e.k==='shadow')return showShadow(e,B,btn);
  if(e.k==='passage')return showPassage(e,B,btn);
@@ -808,11 +802,11 @@ function next(){const e=L.q[L.i];if(e&&e.sec){L.secs=L.secs||{};const r=L.secs[e
 function finish(){stopAll();const acc=L.done?Math.round(L.ok/L.done*100):100;let passed=true,bonus=5,info='';
  if(L.unit){const s=U(L.unit.id);
   if(L.test){passed=acc>=80;const wasDone=s.best>=80;if(acc>s.best)s.best=acc;bonus=passed?20:0;
-   if(passed&&!wasDone&&L.unit.ui+1<UNITS.length)info=`Открыт юнит ${L.unit.ui+2}: ${esc(UNITS[L.unit.ui+1].t)}`;
+   if(passed&&!wasDone&&L.unit.ui+1<UNITS.length)info=`Дальше юнит ${L.unit.ui+2}: ${esc(UNITS[L.unit.ui+1].t)}`;
    if(!passed)info='Нужно 80%. Повтори уроки юнита и попробуй снова.'}
   else{bonus=s.l[L.li]?3:10;s.l[L.li]=1}
-  if(L.li===3&&L.unit.tx)(S.tx[L.unit.id]=S.tx[L.unit.id]||{}).listen=1}
- if(L.cp!==undefined){const b=BLOCKS[L.cp],nb=BLOCKS[L.cp+1];passed=acc>=80;S.cp=S.cp||{};const was=cpPass(L.cp);S.cp[L.cp]=Math.max(cpBest(L.cp),acc);bonus=passed?(was?5:30):0;
+  if(L.li===5&&L.unit.tx)(S.tx[L.unit.id]=S.tx[L.unit.id]||{}).listen=1}
+ if(L.cp!==undefined){const b=BLOCKS[L.cp],nb=BLOCKS[L.cp+1];passed=acc>=80;S.cp=S.cp||{};const was=cpPass(L.cp);S.cp[cpKey(L.cp)]=Math.max(cpBest(L.cp),acc);bonus=passed?(was?5:30):0;
   info=passed?(nb&&!was?`Дальше модуль ${nb.i+1} «${esc(nb.n)}».`:lvlBlock(b.lvl)===b&&!exPass(b.lvl)?`Уровень ${b.lvl} пройден — можно сдавать экзамен ${b.lvl}.`:''):'Нужно 80%. Разбери ошибки ниже, потренируй их в «Работе над ошибками» и попробуй снова.'}
  if(L.exam){passed=acc>=70;S.ex=S.ex||{};const was=exPass(L.exam);S.ex[L.exam]=Math.max(exBest(L.exam)||0,acc);bonus=passed?(was?10:50):0;
   info=(passed?`Уровень ${L.exam} подтверждён.`:'Для сдачи нужно 70%. Посмотри, какая часть слабее, и повтори её юниты.')+(L.secs?`</p><div class="secs">${Object.entries(L.secs).filter(x=>x[1][1]).map(([n,r])=>`<div><span>${esc(n)}</span><b>${Math.round(r[0]/r[1]*100)}%</b></div>`).join('')}</div><p>`:'')}
@@ -834,7 +828,7 @@ function finish(){stopAll();const acc=L.done?Math.round(L.ok/L.done*100):100;let
 /* тест на уровень — адаптивный, от A1 до C1 (логика и банк заданий в place.js) */
 /* сброс результата теста: снимаем юниты и контрольные, которые засчитал тест; пройденное самим остаётся */
 function unplace(){
- BLOCKS.forEach(b=>{if(UNITS.slice(b.a,b.z+1).every(u=>U(u.id).placed)&&S.cp&&S.cp[b.i]===80)delete S.cp[b.i]});
+ BLOCKS.forEach(b=>{if(UNITS.slice(b.a,b.z+1).every(u=>U(u.id).placed)&&S.cp&&S.cp[b.c]===80)delete S.cp[b.c]});
  UNITS.forEach(u=>{const s=U(u.id);if(s.placed){s.l=s.l.map(()=>0);s.best=0;delete s.placed}});}
 function resetPlacement(){if(!confirm('Сбросить результат теста на уровень? Юниты, которые засчитал тест, снова станут непройденными. То, что ты прошёл сам, XP и серия останутся.'))return;
  unplace();
@@ -843,10 +837,10 @@ function resetPlacement(){if(!confirm('Сбросить результат те�
 function startPlacement(){startLesson({q:plStart(),place:1,test:1,pr:{},bd:{}})}
 function applyPlacement(pr){const R=plResult(pr),start=R.start;
  /* повторный тест: юниты, засчитанные прошлым тестом (а не пройденные самому), снова открываются для прохождения */
- BLOCKS.forEach(b=>{if(b.a>=start&&UNITS.slice(b.a,b.z+1).every(u=>U(u.id).placed)&&S.cp&&S.cp[b.i]===80)delete S.cp[b.i]});
+ BLOCKS.forEach(b=>{if(b.a>=start&&UNITS.slice(b.a,b.z+1).every(u=>U(u.id).placed)&&S.cp&&S.cp[b.c]===80)delete S.cp[b.c]});
  for(let i=start;i<UNITS.length;i++){const s=U(UNITS[i].id);if(s.placed){s.l=s.l.map(()=>0);s.best=0;delete s.placed}}
  for(let i=0;i<start;i++){const s=U(UNITS[i].id);if(s.best<80){s.l=s.l.map(()=>1);s.best=80;s.placed=1}}
- BLOCKS.forEach(b=>{if(b.z<start){S.cp=S.cp||{};if(cpBest(b.i)<80)S.cp[b.i]=80}});
+ BLOCKS.forEach(b=>{if(b.z<start){S.cp=S.cp||{};if(cpBest(b.i)<80)S.cp[b.c]=80}});
  S.placed=start;S.plv=R.label;S.pbeg=R.m<0;S.plb=R.per;save();
  const pos=Math.max(0,Math.min(100,(R.th-PL_M)/5*100));
  const tbl=`</p><div class="plscale">${PL_LV.map(l=>`<span class="l-${l}">${l}</span>`).join('')}<i style="left:${pos}%"></i></div>
@@ -1101,7 +1095,7 @@ async function exportData(){S.bk=today();save();const t=JSON.stringify(S),name=`
  try{await navigator.clipboard.writeText(t);toast('Скопировано — вставь в Заметки')}catch(e){openSheet(`<h2>Копия</h2><p class="mut">Выдели и скопируй текст:</p><textarea rows="8" style="font-size:12px" readonly onclick="this.select()">${esc(t)}</textarea>`)}}
 function impFile(inp){const f=inp.files&&inp.files[0];if(!f)return;const r=new FileReader();r.onload=()=>{$('#imp').value=r.result;doImport()};r.readAsText(f)}
 function importSheet(){openSheet(`<h2>Восстановить</h2><p class="mut">Выбери файл копии (english-backup…json) или вставь её текст. Текущий прогресс заменится.</p><label class="btn g" style="text-align:center;margin-bottom:12px">Выбрать файл<input type="file" accept=".json,application/json,text/plain" style="display:none" onchange="impFile(this)"></label><textarea id="imp" rows="6" style="font-size:13px"></textarea><button class="btn" style="margin-top:12px" onclick="doImport()">Восстановить прогресс</button>`)}
-function doImport(){try{const o=JSON.parse($('#imp').value.trim());if(!o||!o.srs||!o.units)throw 0;S=Object.assign(blank(),migrate(o));save();closeSheet();toast('Прогресс восстановлен');render()}catch(e){toast('Не получилось прочитать копию')}}
+function doImport(){try{const o=JSON.parse($('#imp').value.trim());if(!o||!o.srs||!o.units)throw 0;S=Object.assign(blank(),migrate(o));fitNew();save();closeSheet();toast('Прогресс восстановлен');render()}catch(e){toast('Не получилось прочитать копию')}}
 function addReminder(h){const w=window.open(`reminder-${h}.ics`,'_blank');if(!w)location.href=`reminder-${h}.ics`;toast('Нажми «Добавить» в окне календаря')}
 const backupDue=()=>S.xp>=100&&(!S.bk||today()-S.bk>=7);
 function resetAll(){if(confirm('Удалить весь прогресс и свои слова?')&&confirm('Точно? Это нельзя отменить.')){S=blank();save();render();toast('Прогресс сброшен')}}

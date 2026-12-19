@@ -233,11 +233,13 @@ const IE_WM=[
 /* этапы: les — урок техники, set — задание, mini — часть письма, voc — тема слов, unit — юнит курса (номер), drill — тренажёр,
    blk — модуль курса с контрольной, ex — экзамен уровня, mock, real */
 const IE_PATH=[
-{n:'С нуля: A1',c:1,d:'первые слова, простые фразы о себе',s:['blk:0','blk:1','blk:2','ex:A1']},
-{n:'Элементарный: A2',c:1,d:'прошлое, планы, сравнения',s:['blk:3','ex:A2']},
-{n:'Средний: B1',c:1,d:'опыт, условия, пассив. Дальше начинается IELTS',s:['blk:4','blk:5','ex:B1']},
+{n:'С нуля: A1',c:1,d:'первые слова, простые фразы о себе',lv:'A1',s:[]},
+{n:'Элементарный: A2',c:1,d:'прошлое, планы, сравнения',lv:'A2',s:[]},
+{n:'Средний: B1',c:1,d:'опыт, условия, пассив. Дальше начинается IELTS',lv:'B1',s:[]},
 {n:'IELTS: основа',d:'простые вопросы, числа и имена на слух, первые ответы вслух',s:['les:li1','set:l5','les:re1','set:r1','les:sp1','set:p1','voc:env']},
 {n:'IELTS: техника',d:'ловушки, перифраз, вступление к эссе',s:['les:li2','set:l6','les:re3','drill:par','set:r2','les:wr1','mini:m1','voc:edu','voc:link','unit:23']},
 {n:'Абзацы и карточка',d:'сильный абзац, две минуты речи, заголовки',s:['les:re2','set:r7','les:wr2','mini:m2','drill:lang','les:sp2','set:c1','set:l7','voc:work','voc:graph','unit:24']},
 {n:'Полные задания',d:'целые эссе и Task 1, лекции, сложная грамматика',s:['les:li3','set:l8','set:r8','les:wr3','mini:m3','set:a1','les:wr4','set:e1','les:sp3','set:c2','voc:health','voc:city','unit:25','unit:26']},
 {n:'Экзамен на время',d:'пробный и официальный тест',s:['set:e3','set:a2','set:c3','voc:tech','voc:soc','unit:27','mock:1','real:1']}];
+/* этапы A1–B1: каждый юнит, контрольная после модуля, экзамен в конце уровня. Порядок берётся из MODS и COURSE */
+IE_PATH.forEach(p=>{if(!p.lv)return;let m=-1;COURSE.forEach((u,i)=>{const k=MODS.findIndex(x=>x[2]===u.id);if(k>=0)m=k;if(u.lvl!==p.lv)return;p.s.push('u:'+u.id);const nx=COURSE[i+1];if(!nx||MODS.some(x=>x[2]===nx.id))p.s.push('kr:'+m)});p.s.push('ex:'+p.lv)});

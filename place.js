@@ -60,10 +60,10 @@ const plSig=x=>1/(1+Math.exp(-x));
 function plEst(h){const ni=h.filter(x=>x.idk).length,nw=h.filter(x=>!x.ok&&!x.idk).length,r=Math.min(.9,(ni+.5)/(ni+nw+1));let best=-1e9,bt=1.5;
  for(let t=-1.5;t<=5.5;t+=.05){let ll=-((t-1.5)**2)/4.5;for(const x of h){const k=plSig(1.7*(t-x.lv));ll+=Math.log(x.ok?k+(1-k)*(1-r)/4:x.idk?(1-k)*r:(1-k)*(1-r)*.75)}if(ll>best){best=ll;bt=t}}
  return bt}
-const PL_BANDS=[{lvl:'A1',a:0,z:10},{lvl:'A2',a:11,z:15},{lvl:'B1',a:16,z:21},{lvl:'B2',a:22,z:26},{lvl:'C1',a:27,z:31}];
+const plBand=i=>{const us=UNITS.filter(u=>u.lvl===PL_LV[i]);return{lvl:PL_LV[i],a:us[0].ui,z:us[us.length-1].ui}};
 /* одно задание нужного уровня: грамматика, слово или аудирование, без повторов */
 function plItem(lv,used){for(let t=0;t<30;t++){let it;const r=Math.random();
-  if(lv<3||r<.5){const b=PL_BANDS[lv],u=UNITS[b.a+Math.floor(Math.random()*(b.z-b.a+1))];
+  if(lv<3||r<.5){const b=plBand(lv),u=UNITS[b.a+Math.floor(Math.random()*(b.z-b.a+1))];
    if(r<.6&&lv<3||r<.3){const g=rnd(u.gram);it={...exGram(g),key:null,pt:u.ui,sayAfter:null,kind:'Грамматика'}}
    else{const w=rnd(u.words),m=r<.82?'ru2w':'listen';it={...exWord(w,m),key:null,pt:u.ui,sayAfter:null,note:'',kind:m==='listen'?'На слух':'Слова'}}}
   else{const L2=PL_LV[lv];if(r<.85)it={...plGram(rnd(lv===3?PL_B2:PL_C1),L2,lv),kind:'Грамматика и лексика'};else it={...plListen(rnd(PL_L[L2]),L2,lv),kind:'На слух'}}
@@ -86,5 +86,5 @@ function plResult(pr){const h=L_PL.hist,th=plEst(h);
  const m=Math.max(-1,Math.min(4,Math.floor(th-PL_M)));
  const per=PL_LV.map((l,i)=>{const xs=h.filter(x=>x.lv===i);return[l,xs.filter(x=>x.ok).length,xs.length]}).filter(x=>x[2]);
  let start=UNITS.length;
- if(m<4){const f=PL_BANDS[m+1];start=f.a;for(let u=f.a;u<=f.z;u++){const r=pr[u];if(!r||!r.every(Boolean)){start=u;break}}}
+ if(m<4){const f=plBand(m+1);start=f.a;for(let u=f.a;u<=f.z;u++){const r=pr[u];if(!r||!r.every(Boolean)){start=u;break}}}
  return{m,th,start,label:m<0?'A1':PL_LV[m],per}}

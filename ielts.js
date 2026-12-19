@@ -52,7 +52,7 @@ function vIelts(){const s=ieS(),bs={};['L','R','W','S'].forEach(k=>bs[k]=ieBand(
  const now0=ieNow(),S0=p.st&&ieStep(p.st);
  if(S0&&!S0.c)it[0]=['st',S0.n,'шаг пути: '+S0.d,S0.f];
  if(now0&&IE_PATH[now0.i].c){const pl=S.pl&&S.pl.d===today()?S.pl:{},un=UNITS.filter(unitDone).length,
-   dl=now0.i===0?['be','beq','aan','pl','ps','psq'].slice(0,1+(un>>1)):now0.i===1?['ps','psq','pc','past','irr','cmp'].slice(0,3+Math.max(0,un-10)):FOCUS,g=DRILLS.find(d=>d.id===dl[today()%dl.length]),due=dueKeys().length;
+   dl=now0.i===0?['be','beq','aan','pl','ps','psq'].slice(0,1+(un>>2)):now0.i===1?['ps','psq','pc','past','irr','cmp'].slice(0,3+Math.max(0,(un>>1)-9)):FOCUS,g=DRILLS.find(d=>d.id===dl[today()%dl.length]),due=dueKeys().length;
   it.splice(0,4,it[3],['g',`Грамматика: ${g.n}`,`20 предложений, ${g.d}`,`startDrill('${g.id}',1)`],...(due?[['r','Повторение',`карточек: ${due}`,'startReview(dueKeys().slice(0,15))']]:[]),...(now0.i?[['sy','Скажи по-английски','10 фраз вслух','startSay(1)'],['t','Разговор о себе','3 вопроса, отвечаешь вслух','startTalk(1)']]:[]));Object.assign(p.k,{g:pl.g,sy:pl.s,t:pl.t})}
  p.k.st=S0&&S0.ok?1:0;
  const dn=it.filter(x=>p.k[x[0]]).length,m=s.mk,mn=['L','R','W','S'].filter(k=>m[k]!=null);
@@ -96,7 +96,8 @@ function ieStep(k){const s=ieS();let[t,id]=k.split(':');id=ieFix(id);
  if(t==='mini')return{n:`Письмо: ${IEBY[id].t.toLowerCase()}`,d:`${IEBY[id].m1} минут, от ${IEBY[id].w} слов`,f:`ieGo('W','${id}')`,ok:!!s.done[id]};
  if(t==='voc'){const n=IEW[id].filter(w=>S.srs[w.key]).length;return{n:`Слова: ${IE_VOC.find(v=>v[0]===id)[1]}`,d:`${n} из ${IEW[id].length} слов`,f:`ieWords('${id}')`,ok:n===IEW[id].length}}
  if(t==='drill')return{n:id==='par'?'Перефразирование':'Язык эссе и графиков',d:s.dl[id]?`лучший результат ${s.dl[id]}%, нужно 80%`:'10 заданий, нужно 80%',f:`ieDrill('${id}')`,ok:s.dl[id]>=80};
- if(t==='unit'){const u=UNITS[id-1];return{c:1,n:`Грамматика: ${u.s}`,d:`юнит ${id} курса`,f:`openUnit('${u.id}')`,ok:unitDone(u)}}
+ if(t==='u'||t==='unit'){const u=UMAP[t==='u'?id:'u'+id];return{c:1,n:t==='u'?u.t:`Грамматика: ${u.s}`,d:t==='u'?u.s:`юнит ${u.ui+1} курса`,f:`openUnit('${u.id}')`,ok:unitDone(u)}}
+ if(t==='kr')return{c:1,n:`Контрольная ${+id+1}: ${BLOCKS[id].n}`,d:'по юнитам модуля, нужно 80%',f:`openCheck(${id})`,ok:cpPass(+id)};
  if(t==='blk'){const b=BLOCKS[id],n=b.us.filter(unitDone).length,nx=b.us.find(u=>!unitDone(u));return{c:1,n:`Модуль ${+id+1}: ${b.n}`,d:`${n} из ${b.us.length} юнитов${cpPass(+id)?', контрольная сдана':' и контрольная'}`,f:nx?`openUnit('${nx.id}')`:`openCheck(${id})`,ok:!nx&&cpPass(+id)}}
  if(t==='ex'){const pl=UNITS.filter(u=>u.lvl===id).every(u=>U(u.id).placed);return{c:1,n:`Экзамен ${id}`,d:pl&&!exPass(id)?'уровень засчитан тестом':EXF[id],f:`openExam('${id}')`,ok:exPass(id)||pl}}
  if(t==='mock')return{n:'Пробный экзамен',d:'все 4 части',f:'ieMock()',ok:ieMockDone()};
