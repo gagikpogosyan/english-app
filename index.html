@@ -72,6 +72,7 @@ h1{font:600 34px/1.1 var(--serif);margin:0;letter-spacing:-.01em}
 h2{font:600 24px/1.2 var(--serif);margin:0 0 6px}
 .mut{color:var(--mut)}small{color:var(--mut)}
 .top{display:flex;justify-content:space-between;align-items:flex-end;margin-bottom:18px;gap:12px}
+.sent.rd{font-size:17px;line-height:1.5;font-weight:400}
 .road{font-size:31px;line-height:1.08}.top .stats{white-space:nowrap;flex:none}
 .hello{color:var(--mut);font-size:14px;margin-bottom:2px}
 .stats{display:flex;gap:14px;font-size:13px;color:var(--mut);text-align:right}
@@ -324,6 +325,7 @@ select{width:100%;background:var(--card);border:1.5px solid var(--line);color:va
 <script src="plus_c1.js"></script>
 <script src="plus_core.js"></script>
 <script src="gen.js"></script>
+<script src="place_bank.js"></script>
 <script src="place.js"></script>
 <script src="ielts_data.js"></script>
 <script src="ielts_path.js"></script>
@@ -672,7 +674,7 @@ function showEx(){if(L.q[L.i]&&L.q[L.i].k==='gate'){plGate();return next()}stopA
   :`<details class="ctx"${L.text?' open':''}><summary>Текст «${esc(e.ctx.tx.t)}»</summary>${passageHTML(e.ctx.tx,'small')}</details>`;
  if(e.listen)h+=`<div class="listen"><button class="say lbig" data-say="${esc(e.listen)}" aria-label="Слушать">▶</button><button class="say lslow" data-slow="1" data-say="${esc(e.listen)}" aria-label="Медленно">0.6×</button></div>`;
  if(e.big)h+=`<div class="prompt ${lc(e.big)}"><span>${esc(e.big)}</span>${e.say?`<button class="say" data-say="${esc(e.say)}" aria-label="Озвучить">🔊</button>`:''}</div>`;
- if(e.sent)h+=`<div class="sent">${esc(e.sent).replace('___','<span class="blank" id="blank">&nbsp;</span>').replace(/\[(.+?)\]/,'<span class="hl">$1</span>')}</div>`;
+ if(e.sent)h+=`<div class="sent${e.rd?' rd':''}">${esc(e.sent).replace('___','<span class="blank" id="blank">&nbsp;</span>').replace(/\[(.+?)\]/,'<span class="hl">$1</span>')}</div>`;
  if(e.hint)h+=`<div class="hint">${esc(e.hint)}</div>`;
  if(e.k==='choice')h+=`<div class="opts ${e.tf?'tf':''}">${e.opts.map((o,i)=>`<button class="opt ${lc(o)}" data-i="${i}">${esc(o)}</button>`).join('')}</div>`;
  if(e.k==='order')h+=`<div class="ans-line" id="al"></div><div class="bank" id="bank">${e.tiles.map((t,i)=>`<button class="tile" data-i="${i}">${esc(t)}</button>`).join('')}</div>`;
@@ -782,13 +784,13 @@ function check(){const e=L.q[L.i];if(L.st.checked)return;L.st.checked=true;
  if(!ok&&e.k==='type'&&given&&!/Грамматика|Дрилл/.test(e.kind||'')){const t=e.ans.split(' || ').map(a=>typoOf(a,given)).find(Boolean);if(t){ok=true;e.note=`Засчитано, но есть опечатка — пишется «${t}»`}}
  if(e.k==='choice')$('#lb').querySelectorAll('.opt').forEach(b=>{const v=e.opts[+b.dataset.i];if(v===e.ans)b.classList.add('ok');else if(b.classList.contains('sel'))b.classList.add('bad')});
  if(e.k==='type')$('#ti').disabled=true;
- if(L.place){if(e.pt!==undefined)(L.pr[e.pt]=L.pr[e.pt]||[]).push(ok);if(e.bd!==undefined&&L_PL)L_PL.hist.push({lv:e.bd,ok:!!ok,idk:given===PL_IDK})}
+ if(L.place){if(e.pt!==undefined)(L.pr[e.pt]=L.pr[e.pt]||[]).push(ok);if(e.bd!==undefined&&L_PL)plLog(e,ok,given===PL_IDK,L.pr)}
  else if(!e.retry&&!e.free){grade(e.key,ok)}
  if(!e.retry&&!e.free){L.done++;if(ok)L.ok++}
  if(e.free){if($('#know'))$('#know').remove();sfx(ok);if(e.sayAfter)speak(e.sayAfter);
   setFb(ok?'ok':'bad',ok?'Угадал':'Это слово значит',`${esc(e.nw.en)} — ${esc(e.nw.ru)}`);const b=$('#lbtn');b.textContent='Дальше';b.disabled=false;b.className='btn '+(ok?'ok':'bad');b.onclick=next;return}
  if(ok){L.xp+=L.test?2:1;sfx(true)}else{sfx(false);const b=e.alt&&!e.retry?{...e.alt,u:e.u}:e;if(!L.test&&(e.retry||0)<2)L.q.push({...b,retry:(e.retry||0)+1,opts:b.opts&&!b.tf?shuf(b.opts):b.opts,tiles:b.tiles&&shuf(b.tiles)})}
- if(!ok){const a0=e.ans.split(' || ')[0];if(!e.retry)(L.miss=L.miss||[]).push({q:e.big||e.sent||e.listen||'',a:a0,g:given||''});
+ if(!ok){const a0=e.ans.split(' || ')[0];if(!e.retry)(L.miss=L.miss||[]).push({q:e.mq||e.big||e.sent||e.listen||'',a:a0,g:given||''});
   let fx='';if(e.k!=='choice'&&given)fx+=`<div class="fix"><small>Твой ответ</small><s>${esc(given)}</s><small>Правильно</small>${markDiff(a0,given)}</div>`;
   if(e.u&&e.u.th&&/Грамматика|Перевод|Фраза/.test(e.kind||''))fx+=`<details class="ctx rule"><summary>Вспомнить правило: ${esc(e.u.s)}</summary><div class="theory">${e.u.th}</div></details>`;
   if(fx)$('#lb').insertAdjacentHTML('beforeend',fx)}
@@ -824,10 +826,9 @@ function finish(){stopAll();const acc=L.done?Math.round(L.ok/L.done*100):100;let
  $('#lb').innerHTML=`<div class="done">${L.place?`<div class="kind">Тест на уровень</div><div class="big">${S.plv}</div><h2>${head}</h2><div class="mut">сложность вопросов подстраивалась под твои ответы, поэтому важен не процент, а уровень, где ты стал ошибаться</div>`:`<div class="kind">${L.test?'Тест':'Итог'}</div><div class="big">${acc}<small>%</small></div><h2>${head}</h2><div class="mut">верных ответов</div>`}
  <div class="done-stats"><div><b>+${gained}</b><span>XP</span></div><div><b>${L.ok}/${L.done}</b><span>заданий</span></div><div><b>${Math.floor(sec/60)}:${String(sec%60).padStart(2,'0')}</b><span>время</span></div></div>
  ${info?`<p class="mut">${info}</p>`:''}
- ${L.miss&&L.miss.length?`<div class="sec">Разбор ошибок — прочитай и повтори вслух</div><div class="wl">${L.miss.map(m=>`<div class="wr" data-say="${esc(m.a.replace(/ … /g,' '))}"><div><small>${esc(m.q.replace('___','…'))}</small><b>${esc(m.a)}</b>${m.g?`<small>ты написал: ${esc(m.g)}</small>`:''}</div><span class="mut">🔊</span></div>`).join('')}</div><p class="mut" style="font-size:14px">Эти задания вернутся в повторении на вкладке «Практика».</p>`:''}</div>`;
+ ${L.miss&&L.miss.length?`<div class="sec">Разбор ошибок — прочитай и повтори вслух</div><div class="wl">${L.miss.map(m=>`<div class="wr" data-say="${esc(m.a.replace(/ … /g,' '))}"><div><small>${esc(m.q.replace('___','…'))}</small><b>${esc(m.a)}</b>${m.g?`<small>ты написал: ${esc(m.g)}</small>`:''}</div><span class="mut">🔊</span></div>`).join('')}</div>${L.place?'':'<p class="mut" style="font-size:14px">Эти задания вернутся в повторении на вкладке «Практика».</p>'}`:''}</div>`;
  $('#lp').style.width='100%';$('#lc').textContent='';setFb('');const btn=$('#lbtn');btn.className='btn';btn.textContent='Продолжить';btn.disabled=false;btn.onclick=closeLesson;if(passed)sfx('win')}
 /* ===== тест на уровень: по 2 вопроса на каждый юнит, уже известные юниты засчитываются ===== */
-/* тест на уровень: 44 вопроса — по каждому юниту одно задание на грамматику и одно на слова (через одно — на слух) */
 /* тест на уровень — адаптивный, от A1 до C1 (логика и банк заданий в place.js) */
 /* сброс результата теста: снимаем юниты и контрольные, которые засчитал тест; пройденное самим остаётся */
 function unplace(){
@@ -835,19 +836,23 @@ function unplace(){
  UNITS.forEach(u=>{const s=U(u.id);if(s.placed){s.l=s.l.map(()=>0);s.best=0;delete s.placed}});}
 function resetPlacement(){if(!confirm('Сбросить результат теста на уровень? Юниты, которые засчитал тест, снова станут непройденными. То, что ты прошёл сам, XP и серия останутся.'))return;
  unplace();
- delete S.placed;delete S.plv;delete S.pbeg;delete S.plb;save();render();
+ delete S.placed;delete S.plv;delete S.pbeg;delete S.plb;delete S.plsk;delete S.plt;save();render();
  if(confirm('Результат сброшен. Пройти тест сейчас?'))startPlacement()}
-function startPlacement(){startLesson({q:plStart(),place:1,test:1,pr:{},bd:{}})}
+function startPlacement(){let sv=S.plt&&today()-S.plt.d<7&&S.plt.h.length&&S.plt.h.length<PL_N?S.plt:null;
+ if(sv&&!confirm(`Ты остановился на вопросе ${sv.h.length+1} из ${PL_N}. Продолжить? «Отмена» начнёт тест заново.`)){sv=null;delete S.plt;save()}
+ startLesson({q:plStart(sv),place:1,test:1,pr:sv?sv.pr:{}});if(sv){L.done=sv.h.length;L.ok=sv.h.filter(x=>x.ok).length}}
 function applyPlacement(pr){const R=plResult(pr),start=R.start;
  /* повторный тест: юниты, засчитанные прошлым тестом (а не пройденные самому), снова открываются для прохождения */
  BLOCKS.forEach(b=>{if(b.a>=start&&UNITS.slice(b.a,b.z+1).every(u=>U(u.id).placed)&&S.cp&&S.cp[b.c]===80)delete S.cp[b.c]});
  for(let i=start;i<UNITS.length;i++){const s=U(UNITS[i].id);if(s.placed){s.l=s.l.map(()=>0);s.best=0;delete s.placed}}
  for(let i=0;i<start;i++){const s=U(UNITS[i].id);if(s.best<80){s.l=s.l.map(()=>1);s.best=80;s.placed=1}}
  BLOCKS.forEach(b=>{if(b.z<start){S.cp=S.cp||{};if(cpBest(b.i)<80)S.cp[b.c]=80}});
- S.placed=start;S.plv=R.label;S.pbeg=R.m<0;S.plb=R.per;save();
+ S.placed=start;S.plv=R.label;S.pbeg=R.m<0;S.plb=R.per;S.plsk=R.sk;S.plu=[...(S.plu||[]),...L_PL.used].slice(-150);delete S.plt;save();
  const pos=Math.max(0,Math.min(100,(R.th-PL_M)/5*100));
  const tbl=`</p><div class="plscale">${PL_LV.map(l=>`<span class="l-${l}">${l}</span>`).join('')}<i style="left:${pos}%"></i></div>
- <div class="secs">${R.per.map(([l,o,n])=>`<div class="l-${l}"><span>Вопросы ${l}</span><b>${o} из ${n}</b></div>`).join('')}</div><p class="mut">`;
+ <div class="secs">${R.per.map(([l,o,n])=>`<div class="l-${l}"><span>Вопросы ${l}</span><b>${o} из ${n}</b></div>`).join('')}</div>
+ <div class="sec">По видам заданий, примерно</div><div class="secs">${R.sk.map(([n,l,o,k])=>`<div class="l-${l}"><span>${n}<small style="display:block">верно ${o} из ${k}</small></span><b>${l}</b></div>`).join('')}</div>
+ ${R.weak.length?`<div class="sec">Темы, где были ошибки</div>${R.weak.map(i=>`<button class="li" onclick="closeLesson();openUnit('${UNITS[i].id}')"><div><b>${esc(UNITS[i].t)}</b><small>${esc(UNITS[i].s)}</small></div><span class="arr">›</span></button>`).join('')}`:''}<p class="mut">`;
  let t;
  if(R.m>=4)t=`Это вершина программы: курс идёт до C1, и все юниты открыты. Попробуй экзамен C1 в формате Cambridge, письмо с проверкой ошибок, разговор и живое аудио BBC.`;
  else if(start===0)t=`Начнём с первого юнита — так ты ничего не пропустишь. Знакомые темы будут идти быстро.`;
@@ -890,13 +895,13 @@ const beginZero=()=>{S.placed=0;S.plv='A1';save();render()};
 const welcomeHTML=()=>`<section class="today l-A2">${scaleHTML('')}<div class="nt">С чего начнём?</div>
  <p style="margin:-6px 0 16px;color:var(--mut);font-size:15px">Весь материал открыт: выбирай любой юнит ниже или иди по порядку с первого.</p>
  <button class="go" onclick="beginZero();startUnitLesson(UNITS[0].id,0)">Начать с первого урока</button>
- <p style="margin:16px 0 0;font-size:14px;color:var(--mut)">Не знаешь, с какой темы начать? <button class="lnk" style="padding:0" onclick="startPlacement()">Пройди тест на уровень</button>: около 30 вопросов, он подскажет место. Закрывать ничего не будет.</p></section>`;
+ <p style="margin:16px 0 0;font-size:14px;color:var(--mut)">Не знаешь, с какой темы начать? <button class="lnk" style="padding:0" onclick="startPlacement()">Пройди тест на уровень</button>: 60 вопросов, около 15 минут, он подскажет место. Закрывать ничего не будет.</p></section>`;
 function vHome(){const nw=isNew(),st=streak(),tx=todayXP(),due=dueKeys().length,nx=nextStep(),ne=errKeys().length;
  const curL=nx?nx.b.lvl:'C1',left=UNITS.filter(u=>!unitDone(u)).length;
  let h=`<header class="top"><div><div class="hello">${greet()}</div><h1>English</h1></div><div class="stats"><div><b>${st}</b>${days(st)} подряд</div><div><b>${tx}/${S.goal}</b>XP сегодня</div></div></header>
  ${nw?welcomeHTML():`<section class="today l-${curL}">${scaleHTML(curL)}`}`;
  if(nw);else if(nx&&nx.u)h+=`<div class="nx">Модуль ${nx.b.i+1} «${esc(nx.b.n)}», юнит ${nx.u.ui+1}, урок ${nx.li+1} «${LESSONS[nx.li].n}»</div><div class="nt">${esc(nx.u.t)}<small style="display:block;font:14px var(--sans);color:var(--mut);margin-top:2px">${esc(nx.u.s)}</small></div><button class="go" onclick="startUnitLesson('${nx.u.id}',${nx.li})">${S.xp?'Продолжить':'Начать курс'}</button>
-  ${S.placed===undefined&&nx.u.ui<3?`<p style="margin:14px 0 0;font-size:14px">Уже знаешь английский? <button class="lnk" style="padding:0" onclick="startPlacement()">Пройди тест на уровень</button> — 10 минут, и знакомые темы засчитаются.</p>`:''}`;
+  ${S.placed===undefined&&nx.u.ui<3?`<p style="margin:14px 0 0;font-size:14px">Уже знаешь английский? <button class="lnk" style="padding:0" onclick="startPlacement()">Пройди тест на уровень</button> — 15 минут, и знакомые темы засчитаются.</p>`:''}`;
  else if(nx&&nx.cp!==undefined)h+=`<div class="nx">Модуль ${nx.b.i+1} пройден</div><div class="nt">Контрольная ${nx.b.i+1}: ${esc(nx.b.n)}<small style="display:block;font:14px var(--sans);color:var(--mut);margin-top:2px">нужно 80%</small></div><button class="go" onclick="openCheck(${nx.cp})">Перейти к контрольной</button>`;
  else if(nx&&nx.ex)h+=`<div class="nx">Уровень ${nx.ex} пройден</div><div class="nt">Экзамен ${nx.ex}<small style="display:block;font:14px var(--sans);color:var(--mut);margin-top:2px">${EXF[nx.ex]}</small></div><button class="go" onclick="openExam('${nx.ex}')">Перейти к экзамену</button>`;
  else h+=`<div class="nt">Курс пройден</div><button class="go" onclick="go('review')">Повторять</button>`;
@@ -1078,7 +1083,7 @@ function vMe(){const keys=Object.keys(S.srs).filter(item);const words=keys.filte
  <div class="card"><b>XP за неделю</b><div class="bars">${ds.map(d=>`<div><small>${d[1]||''}</small><i class="${d[1]?(d[1]>=S.goal?'g':''):'z'}" style="height:${Math.max(3,d[1]/mx*86)}px"></i><small class="mut">${d[0]}</small></div>`).join('')}</div><small>жёлтым — дни, когда цель выполнена</small></div>
  <div class="card"><b>Цель на день</b><div class="seg">${[10,20,30,50].map(g=>`<button class="${S.goal===g?'on':''}" onclick="S.goal=${g};save();render()">${g} XP</button>`).join('')}</div><small style="display:block;margin-top:8px">${{10:'Лёгкая, около 5 минут',20:'Обычная, около 10 минут',30:'Серьёзная, около 15 минут',50:'Интенсив, около 25 минут'}[S.goal]||''}</small></div>
  <div class="card switch"><div><b>Задания с микрофоном</b><small style="display:block">${SR?'Проверка произношения':'Этот браузер не умеет распознавать речь — будет «слушай и повторяй»'}</small></div><button class="tg ${canMic()?'on':''}" aria-label="Микрофон" onclick="S.mic=S.mic===false;save();render()"></button></div>
- <div class="card"><b>Тест на уровень</b><small style="display:block;margin:4px 0 10px">Адаптивный, от A1 до C1: около 30 вопросов, сложность подстраивается под ответы. Темы, которые ты знаешь, засчитаются, и курс продолжится с первой незнакомой. Пройденные юниты не сбрасываются.</small>${S.plv?`<p style="margin:0 0 10px">Твой результат: <b>${S.pbeg?'начальный (A1)':esc(S.plv)}</b>${UNITS.some(u=>U(u.id).placed)?`, засчитано юнитов: ${UNITS.filter(u=>U(u.id).placed).length}`:''}</p>`:''}<button class="btn g" onclick="startPlacement()">Пройти тест${S.plv?' заново':''}</button>${S.plv?`<button class="btn" style="margin-top:8px" onclick="resetPlacement()">Сбросить результат теста</button>`:''}</div>
+ <div class="card"><b>Тест на уровень</b><small style="display:block;margin:4px 0 10px">От A1 до C1, 60 вопросов без перевода: грамматика, слова, чтение, слух, живая речь. Сложность подстраивается под ответы. Темы, которые ты знаешь, засчитаются, и курс продолжится с первой незнакомой. Пройденные юниты не сбрасываются.</small>${S.plv?`<p style="margin:0 0 10px">Твой результат: <b>${S.pbeg?'начальный (A1)':esc(S.plv)}</b>${UNITS.some(u=>U(u.id).placed)?`, засчитано юнитов: ${UNITS.filter(u=>U(u.id).placed).length}`:''}</p>`:''}${S.plsk?`<p class="mut" style="margin:0 0 10px;font-size:14px">${S.plsk.map(x=>`${x[0]}: ${x[1]}`).join(', ')}</p>`:''}<button class="btn g" onclick="startPlacement()">${S.plt?'Продолжить тест':`Пройти тест${S.plv?' заново':''}`}</button>${S.plv?`<button class="btn" style="margin-top:8px" onclick="resetPlacement()">Сбросить результат теста</button>`:''}</div>
  <div class="card"><b>Голос</b><small style="display:block">Скорость озвучки</small><div class="seg">${[[.8,'Медленнее'],[1,'Обычно'],[1.15,'Быстрее']].map(r=>`<button class="${(S.rate||1)===r[0]?'on':''}" onclick="S.rate=${r[0]};save();render();speak('This is how I speak.')">${r[1]}</button>`).join('')}</div>
  <small style="display:block;margin-top:10px">Голос диктора</small><select id="vsel" onchange="S.voice=this.value;save();pickVoice();speak('Hello! This is my voice.')">${voiceOpts()}</select>
  <details class="ctx" style="margin:10px 0 0"><summary>Как поставить живой голос на iPhone</summary><p style="font-size:14px;margin:8px 0 0">Настройки → Универсальный доступ → Устный контент → Голоса → Английский. Скачай голос с пометкой «улучшенный» или Premium — например Ava, Zoe или Evan. Потом закрой и открой приложение и выбери голос в этом списке.</p></details>

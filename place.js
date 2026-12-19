@@ -2,7 +2,7 @@
 // После каждого ответа уровень пересчитывается по всем ответам сразу (метод максимального правдоподобия, как в IRT),
 // с поправкой на угадывание: из 4 вариантов четверть угадывается наугад, а «Не знаю» угадыванием не бывает.
 // Следующий вопрос — того уровня, где сейчас оценка. Уровень освоен, если его темы знаешь примерно на 2/3.
-// Задания A1–B1 берутся из юнитов курса, B2 и C1 — из банка ниже (уровни выше программы курса).
+// Грамматика берётся из юнитов курса и из списков B2 и C1 ниже, остальные задания из place_bank.js. Переводов в тесте нет.
 'use strict';
 // [предложение с ___, верный ответ, 'неверные|варианты']
 const PL_B2=[
@@ -41,45 +41,49 @@ const PL_C1=[
  ['She is very ___ — she never gives up, whatever happens.','resilient','reluctant|resentful|redundant'],
  ['We have to ___ the pros and cons before deciding.','weigh up','count up|look up|take up'],
  ['The project was a success, ___ the tight budget.','notwithstanding','although|however|despite of']];
-// аудирование: слышишь фразу, выбираешь смысл
-const PL_L={B2:[
- ['If you’d told me earlier, I could have helped you.','Если бы ты сказал раньше, я бы смог помочь','Ты сказал раньше, и я помог|Если скажешь раньше, я помогу|Я не смогу помочь, даже если скажешь'],
- ['I’m used to working late, so it doesn’t bother me.','Я привык работать допоздна, меня это не беспокоит','Раньше я работал допоздна|Мне надоело работать допоздна|Я собираюсь работать допоздна'],
- ['The meeting has been put off until next week.','Встречу перенесли на следующую неделю','Встречу отменили совсем|Встреча прошла на прошлой неделе|Встречу провели раньше'],
- ['She must have forgotten about our appointment.','Она, наверное, забыла о нашей встрече','Она должна была забыть о встрече|Она не могла забыть о встрече|Ей нельзя забывать о встрече']],
- C1:[
- ['Little did we know that the project would be cancelled.','Мы и не подозревали, что проект отменят','Мы немного знали об отмене проекта|Мы знали, что проект отменят|Проект почти отменили'],
- ['Had it not been for her help, we would never have finished on time.','Если бы не её помощь, мы бы ни за что не успели','Она не помогла, и мы не успели|С её помощью мы закончили раньше срока|Нам не нужна была её помощь'],
- ['His explanation simply didn’t hold water.','Его объяснение было неубедительным','Его объяснение было очень подробным|Он отказался что-либо объяснять|Его объяснение все сразу поняли'],
- ['No sooner had I sat down than the phone rang.','Едва я сел, как зазвонил телефон','Я сел только после звонка телефона|Телефон не звонил, пока я сидел|Я сел, потому что зазвонил телефон']]};
-const plGram=(x,lvl,bd)=>({k:'choice',key:null,kind:`Тест на уровень: ${lvl}, грамматика и лексика`,title:'Выбери правильный вариант',sent:x[0],opts:shuf([x[1],...x[2].split('|')]),ans:x[1],bd,lv:lvl});
-const plListen=(x,lvl,bd)=>({k:'choice',key:null,kind:`Тест на уровень: ${lvl}, на слух`,title:'Послушай и выбери смысл фразы',listen:x[0],opts:shuf([x[1],...x[2].split('|')]),ans:x[1],bd,lv:lvl,ru:1});
-const PL_LV=['A1','A2','B1','B2','C1'],PL_N=30,PL_IDK='Не знаю',PL_M=.4;
+const PL_LV=['A1','A2','B1','B2','C1'],PL_N=60,PL_IDK='Не знаю',PL_M=.4;
 const plSig=x=>1/(1+Math.exp(-x));
 /* оценка уровня по всем ответам: θ = L значит «темы уровня L знаешь наполовину» */
-function plEst(h){const ni=h.filter(x=>x.idk).length,nw=h.filter(x=>!x.ok&&!x.idk).length,r=Math.min(.9,(ni+.5)/(ni+nw+1));let best=-1e9,bt=1.5;
- for(let t=-1.5;t<=5.5;t+=.05){let ll=-((t-1.5)**2)/4.5;for(const x of h){const k=plSig(1.7*(t-x.lv));ll+=Math.log(x.ok?k+(1-k)*(1-r)/4:x.idk?(1-k)*r:(1-k)*(1-r)*.75)}if(ll>best){best=ll;bt=t}}
+function plEst(h,mu=1.5,v=2.25){const ni=h.filter(x=>x.idk).length,nw=h.filter(x=>!x.ok&&!x.idk).length,r=Math.min(.9,(ni+.5)/(ni+nw+1));let best=-1e9,bt=1.5;
+ for(let t=-1.5;t<=5.5;t+=.05){let ll=-((t-mu)**2)/2/v;for(const x of h){const k=plSig(1.7*(t-x.lv)),c=x.c||.25;ll+=Math.log(x.ok?k+(1-k)*(1-r)*c:x.idk?(1-k)*r:(1-k)*(1-r)*(1-c))}if(ll>best){best=ll;bt=t}}
  return bt}
 const plBand=i=>{const us=UNITS.filter(u=>u.lvl===PL_LV[i]);return{lvl:PL_LV[i],a:us[0].ui,z:us[us.length-1].ui}};
-/* одно задание нужного уровня: грамматика, слово или аудирование, без повторов */
-function plItem(lv,used){for(let t=0;t<30;t++){let it;const r=Math.random();
-  if(lv<3||r<.5){const b=plBand(lv),u=UNITS[b.a+Math.floor(Math.random()*(b.z-b.a+1))];
-   if(r<.6&&lv<3||r<.3){const g=rnd(u.gram);it={...exGram(g),key:null,pt:u.ui,sayAfter:null,kind:'Грамматика'}}
-   else{const w=rnd(u.words),m=r<.82?'ru2w':'listen';it={...exWord(w,m),key:null,pt:u.ui,sayAfter:null,note:'',kind:m==='listen'?'На слух':'Слова'}}}
-  else{const L2=PL_LV[lv];if(r<.85)it={...plGram(rnd(lv===3?PL_B2:PL_C1),L2,lv),kind:'Грамматика и лексика'};else it={...plListen(rnd(PL_L[L2]),L2,lv),kind:'На слух'}}
-  const id=lv+'|'+(it.sent||it.listen||it.ans||'')+'|'+it.ans;if(used.has(id))continue;used.add(id);
-  it.bd=lv;it.kind='Тест на уровень · '+it.kind;if(it.opts)it.opts=[...it.opts,PL_IDK];return it}
+/* виды заданий: [название, доля в тесте]; e (найди правильное предложение) в итоге считается грамматикой */
+const PL_T={g:['Грамматика',.32],v:['Слова в контексте',.2],l:['На слух',.15],r:['Чтение',.13],d:['Живая речь',.1],e:['Грамматика',.1]};
+const PL_Q=Object.fromEntries(PL_LV.map((L,i)=>[i,Object.fromEntries(Object.entries(PLB[L]).map(([t,x])=>[t,x.split('\n').map(l=>l.split('|'))]))]));
+/* все задания вида t уровня lv: [номер, как собрать] */
+function plPool(lv,t){const mk=(id,o,ans,bad)=>({id,f:()=>({k:'choice',key:null,bd:lv,t,kind:'Тест на уровень: '+PL_T[t][0].toLowerCase(),...o,ans,opts:[...shuf([ans,...bad]),PL_IDK],c:1/(bad.length+1)})});
+ if(t==='g'){const b=plBand(lv),out=[];
+  for(let i=b.a;i<=b.z;i++)UNITS[i].gram.forEach(g=>{if(g.q.includes('___')&&!/[а-яё…]/i.test(g.q+g.a+g.d.join('')))out.push(mk(g.key,{title:'Выбери правильный вариант',sent:g.q,pt:i},g.a.split(' || ')[0],g.d))});
+  (lv===3?PL_B2:lv===4?PL_C1:[]).forEach((x,i)=>out.push(mk(lv+'g'+i,{title:'Выбери правильный вариант',sent:x[0]},x[1],x[2].split('|'))));return out}
+ return PL_Q[lv][t].map((x,i)=>{const id=lv+t+i;
+  if(t==='v')return mk(id,{title:'Какое слово подходит?',sent:x[0]},x[1],x.slice(2));
+  if(t==='d')return mk(id,{title:'Что ответить?',sent:'— '+x[0]},x[1],x.slice(2));
+  if(t==='e')return mk(id,{title:'Какое предложение правильное?',mq:'Правильное предложение'},x[0],x.slice(1));
+  if(t==='l')return mk(id,{title:x[1],listen:x[0],mq:x[1],why:'Звучало: '+x[0]},x[2],x.slice(3));
+  return mk(id,{title:x[1],sent:x[0],rd:1,mq:x[1]},x[2],x.slice(3))})}
+/* следующее задание: вид, которого пока не хватает, уровень рядом с текущей оценкой, тема, которой ещё не было */
+function plItem(lv,P){const n=P.hist.length+1,cnt={};P.hist.forEach(x=>cnt[x.t]=(cnt[x.t]||0)+1);
+ const ts=Object.keys(PL_T).map(t=>[t,PL_T[t][1]*n-(cnt[t]||0)+Math.random()*.5]).sort((a,b)=>b[1]-a[1]).map(x=>x[0]),seen=new Set(S.plu||[]),pts=P.hist.map(x=>x.pt);
+ for(const l of [lv,lv-1,lv+1])if(l>=0&&l<5)for(const t of l===lv?ts:ts.slice(0,2)){let c=plPool(l,t).filter(x=>!P.used.has(x.id));if(!c.length)continue;
+  const fr=c.filter(x=>!seen.has(x.id));if(fr.length)c=fr;
+  if(t==='g'){const it=c.map(x=>({x,e:x.f()})),m=Math.min(...it.map(y=>pts.filter(p=>p!==undefined&&p===y.e.pt).length));c=it.filter(y=>pts.filter(p=>p!==undefined&&p===y.e.pt).length===m).map(y=>y.x)}
+  const x=rnd(c);P.used.add(x.id);return x.f()}
  return null}
-function plStart(){L_PL={th:1.5,st:1,used:new Set(),hist:[]};
- return[{k:'sec',kind:'Тест на уровень',n:'Определим твой уровень',d:'Около 30 вопросов, 6–8 минут, уровни от A1 до C1 вперемешку. Тест подстраивается под тебя: ответил верно — следующий вопрос сложнее, ошибся — проще. Не знаешь ответ — нажми «Не знаю», не угадывай: так уровень определится точнее.'},
-  plItem(2,L_PL.used),{k:'gate'}]}
+/* уровень следующего вопроса: между двумя соседними уровнями, ближе к оценке — чаще */
+const plLv=th=>Math.max(0,Math.min(4,Math.floor(th)+(Math.random()<th-Math.floor(th)?1:0)));
+function plStart(sv){L_PL=sv?{th:plEst(sv.h),used:new Set(sv.u),hist:sv.h}:{th:1.5,used:new Set(),hist:[]};
+ return[{k:'sec',kind:'Тест на уровень',n:sv?`Продолжаем с вопроса ${sv.h.length+1}`:'Определим твой уровень',d:`${PL_N} вопросов, примерно 15 минут: грамматика, слова в контексте, чтение, слух и живая речь. Переводить не нужно. Тест подстраивается под тебя: ответил верно, дальше сложнее, ошибся, дальше проще. Не знаешь ответ, нажми «Не знаю», так уровень определится точнее. Можно выйти и продолжить позже.`},
+  plItem(sv?plLv(L_PL.th):2,L_PL),{k:'gate'}]}
+/* ответ записан: сохраняем тест, чтобы его можно было продолжить */
+function plLog(e,ok,idk,pr){L_PL.hist.push({lv:e.bd,ok:!!ok,idk,t:e.t,c:e.c,pt:e.pt});S.plt={d:today(),h:L_PL.hist,u:[...L_PL.used],pr};save()}
 let L_PL=null;
 /* после каждого ответа: двигаем сложность и решаем, что дальше */
 function plGate(){const P=L_PL,h=P.hist,last=h[h.length-1];if(!last)return;
  P.th=plEst(h);last.th=P.th;
- const lowStop=h.length>=10&&h.slice(-6).every(x=>x.lv===0)&&h.slice(-6).filter(x=>x.ok).length<=1;
+ const lowStop=h.length>=16&&h.slice(-8).every(x=>x.lv===0)&&h.slice(-8).filter(x=>x.ok).length<=1;
  if(h.length>=PL_N||lowStop){L.q.splice(L.i+1);return}
- const lv=Math.max(0,Math.min(4,Math.round(P.th))),it=plItem(lv,P.used)||(lv>0&&plItem(lv-1,P.used));if(!it){L.q.splice(L.i+1);return}
+ const it=plItem(plLv(P.th),P);if(!it){L.q.splice(L.i+1);return}
  L.q.push(it,{k:'gate'})}
 /* итог: освоен уровень, темы которого знаешь хотя бы на ~2/3 */
 function plResult(pr){const h=L_PL.hist,th=plEst(h);
@@ -87,4 +91,7 @@ function plResult(pr){const h=L_PL.hist,th=plEst(h);
  const per=PL_LV.map((l,i)=>{const xs=h.filter(x=>x.lv===i);return[l,xs.filter(x=>x.ok).length,xs.length]}).filter(x=>x[2]);
  let start=UNITS.length;
  if(m<4){const f=plBand(m+1);start=f.a;for(let u=f.a;u<=f.z;u++){const r=pr[u];if(!r||!r.every(Boolean)){start=u;break}}}
- return{m,th,start,label:m<0?'A1':PL_LV[m],per}}
+ /* по видам заданий: мало вопросов, поэтому оценка притянута к общей */
+ const lb=x=>PL_LV[Math.max(0,Math.min(4,Math.floor(x-PL_M)))],sk=[['Грамматика','ge'],['Слова','v'],['Чтение','r'],['На слух','l'],['Живая речь','d']].map(([n,t])=>{const xs=h.filter(x=>t.includes(x.t));return[n,lb(plEst(xs,th,.5)),xs.filter(x=>x.ok).length,xs.length]}).filter(x=>x[3]);
+ const weak=[...new Set(h.filter(x=>!x.ok&&x.pt!==undefined&&x.lv<=m+1).map(x=>x.pt))].sort((a,b)=>a-b).slice(0,6);
+ return{m,th,start,label:m<0?'A1':PL_LV[m],per,sk,weak}}
