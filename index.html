@@ -320,6 +320,7 @@ select{width:100%;background:var(--card);border:1.5px solid var(--line);color:va
 <script src="ielts_data.js"></script>
 <script src="ielts_path.js"></script>
 <script src="ielts.js"></script>
+<script src="video.js"></script>
 <script>
 'use strict';
 /* ========== Состояние (хранится на телефоне) ========== */
@@ -859,18 +860,19 @@ $('#lx').onclick=()=>{if(!L||L.i>=L.q.length||confirm('Выйти из урок�
 /* ========== Экраны ========== */
 const ICONS={ielts:'<path d="M12 4 2 9l10 5 10-5zM6 11.5V17c3.5 2.7 8.5 2.7 12 0v-5.5M22 9v6"/>',
  home:'<path d="M4 4h11a3 3 0 0 1 3 3v13H7a3 3 0 0 1-3-3z"/><path d="M4 17a3 3 0 0 1 3-3h11M8 8h6"/>',
+ video:'<path d="M4 5h16a2 2 0 0 1 2 2v10a2 2 0 0 1-2 2H4a2 2 0 0 1-2-2V7a2 2 0 0 1 2-2zM10 9v6l5-3z"/>',
  texts:'<path d="M2 5h6a4 4 0 0 1 4 4v11a3 3 0 0 0-3-3H2zM22 5h-6a4 4 0 0 0-4 4v11a3 3 0 0 1 3-3h7z"/>',
  review:'<path d="M20 12a8 8 0 1 1-2.34-5.66M20 4v5h-5"/>',
  dict:'<path d="M9 6h12M9 12h12M9 18h12M4 6h.01M4 12h.01M4 18h.01"/>',
  me:'<path d="M4 20V11M10 20V4M16 20v-6M21 20H3"/>'};
-const TABS=[['ielts','IELTS'],['home','Курс'],['texts','Тексты'],['review','Практика'],['dict','Словарь'],['me','Прогресс']];
+const TABS=[['ielts','IELTS'],['home','Курс'],['video','Видео'],['texts','Тексты'],['review','Практика'],['dict','Словарь'],['me','Прогресс']];
 $('#tabs').className='glass';$('#tabs').innerHTML='<i id="tind"></i>'+TABS.map(t=>`<button data-t="${t[0]}"><svg viewBox="0 0 24 24">${ICONS[t[0]]}</svg><span>${t[1]}</span></button>`).join('');
 $('#tabs').onclick=e=>{const b=e.target.closest('button');if(b)go(b.dataset.t)};
 let tab='ielts';
 function go(t){const v=$('#view');if(t===tab){v.scrollTo({top:0,behavior:'smooth'});return}tab=t;v.classList.remove('in');render();v.scrollTop=0;void v.offsetWidth;v.classList.add('in')}
 /* стеклянная капсула переезжает под активную вкладку */
 function moveInd(){const b=$('#tabs button.on'),i=$('#tind');if(!b||!i)return;i.style.width=b.offsetWidth+'px';i.style.transform=`translateX(${b.offsetLeft}px)`}
-function render(){({ielts:vIelts,home:vHome,texts:vTexts,review:vReview,dict:vDict,me:vMe})[tab]();document.querySelectorAll('#tabs button').forEach(b=>b.classList.toggle('on',b.dataset.t===tab));moveInd()}
+function render(){({ielts:vIelts,home:vHome,video:vVideo,texts:vTexts,review:vReview,dict:vDict,me:vMe})[tab]();document.querySelectorAll('#tabs button').forEach(b=>b.classList.toggle('on',b.dataset.t===tab));moveInd()}
 addEventListener('resize',moveInd);
 function greet(){const h=new Date().getHours();return h<5?'Доброй ночи':h<12?'Доброе утро':h<18?'Добрый день':'Добрый вечер'}
 function nextStep(){for(const b of BLOCKS){
@@ -1051,6 +1053,7 @@ const txN=()=>Object.values(S.tx||{}).filter(x=>x.read||x.listen).length;
 const lvlDone=l=>UNITS.filter(u=>u.lvl===l).every(unitDone);
 const act=k=>(S.act&&S.act[k])||0;
 const ACH=[
+ ['🎬','Киноман','разобрать 5 отрывков',()=>vdN()>=5],
  ['🎧','IELTS: слух','3 аудио разобрано',()=>ieN('L')>=3],['📰','IELTS: чтение','3 текста разобрано',()=>ieN('R')>=3],['🖋️','IELTS: эссе','3 работы сдано',()=>ieN('W')>=3],['🎤','IELTS: речь','3 ответа записано',()=>ieN('S')>=3],['🏁','Пробный IELTS','все 4 части',()=>ieMockDone()],
  ['🚀','Старт','первый урок',()=>Object.values(S.units).some(x=>x.l.some(Boolean))],
  ['🔥','Неделя','7 дней подряд',()=>S.best>=7],['🌋','Месяц','30 дней подряд',()=>S.best>=30],

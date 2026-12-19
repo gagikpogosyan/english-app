@@ -141,7 +141,7 @@ function ieOpen(o){closeSheet();stopAll();IX=o;$('#ixh').textContent=o.t;$('#ix'
   $('#ixt').textContent=`${l<0?'+':''}${Math.floor(a/60)}:${String(a%60).padStart(2,'0')}`;$('#ixt').className=l<0?'late':'';if(l<0&&!IX.late){IX.late=1;toast('Время вышло. На экзамене здесь был бы конец')}};
  tick();ieOpen.tm=setInterval(tick,1000)}
 function ieBody(panes,nav,foot){$('#ixb').innerHTML=panes.map((p,i)=>`<div id="ixp${i}">${p}</div>`).join('');$('#ixn').innerHTML=nav||'';$('#ixf').innerHTML=foot||''}
-function ieClose(){stopAll();ieMic(0);if(ieRep.url){URL.revokeObjectURL(ieRep.url);ieRep.url=null}clearInterval(ieOpen.tm);IX=null;$('#ix').classList.add('hidden');render()}
+function ieClose(){stopAll();vdOff();ieMic(0);if(ieRep.url){URL.revokeObjectURL(ieRep.url);ieRep.url=null}clearInterval(ieOpen.tm);IX=null;$('#ix').classList.add('hidden');render()}
 document.getElementById('ixx').onclick=()=>{if(!IX||IX.fin||confirm(IX.kind==='W'?'Выйти? Черновик сохранится.':'Выйти? Ответы этого задания не сохранятся.'))ieClose()};
 
 /* ===== Reading и Listening ===== */
