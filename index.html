@@ -364,10 +364,10 @@ const BLOCKS=[['Знакомство',0,3],['Мой день',4,7],['Дом и �
 const blockOf=u=>BLOCKS.find(b=>u.ui>=b.a&&u.ui<=b.z);
 const cpBest=i=>(S.cp||{})[i]||0,cpPass=i=>cpBest(i)>=80,cpOpen=i=>BLOCKS[i].us.every(unitDone);
 const lvlBlock=l=>BLOCKS.filter(b=>b.lvl===l).pop();
-const exBest=l=>(S.ex||{})[l],exPass=l=>(exBest(l)||0)>=70,exOpen=l=>cpPass(lvlBlock(l).i);
+const exBest=l=>(S.ex||{})[l],exPass=l=>(exBest(l)||0)>=70;
 const EXF={A1:'в формате Cambridge A1 Movers',A2:'в формате Cambridge A2 Key (KET)',B1:'в формате Cambridge B1 Preliminary (PET)',B2:'в формате Cambridge B2 First (FCE)',C1:'в формате Cambridge C1 Advanced (CAE)'};
-const unlocked=u=>{if(u.ui===0)return true;if(U(UNITS[u.ui-1].id).best<80)return false;const b=blockOf(u);
- return b.a!==u.ui||cpPass(b.i-1)||U(u.id).best>0||U(u.id).l.some(Boolean)};  // старт модуля — после контрольной (уже начатые юниты не закрываем)
+const reached=u=>{if(u.ui===0||U(u.id).best>0||U(u.id).l.some(Boolean))return true;if(U(UNITS[u.ui-1].id).best<80)return false;const b=blockOf(u);
+ return b.a!==u.ui||cpPass(b.i-1)};  // замков в курсе нет: reached только подбирает слова и вопросы для практики
 const unitProg=u=>{const s=U(u.id);return(s.l.slice(0,TEST).reduce((a,b)=>a+b,0)+(s.best>=80?1:0))/(TEST+1)};
 function streak(){let n=0,d=today();if(!S.days[d])d--;while(S.days[d]){n++;d--}return n}
 const todayXP=()=>S.days[today()]||0;
@@ -810,7 +810,7 @@ function finish(){stopAll();const acc=L.done?Math.round(L.ok/L.done*100):100;let
   else{bonus=s.l[L.li]?3:10;s.l[L.li]=1}
   if(L.li===3&&L.unit.tx)(S.tx[L.unit.id]=S.tx[L.unit.id]||{}).listen=1}
  if(L.cp!==undefined){const b=BLOCKS[L.cp],nb=BLOCKS[L.cp+1];passed=acc>=80;S.cp=S.cp||{};const was=cpPass(L.cp);S.cp[L.cp]=Math.max(cpBest(L.cp),acc);bonus=passed?(was?5:30):0;
-  info=passed?(nb&&!was?`Открыт модуль ${nb.i+1} «${esc(nb.n)}».`:lvlBlock(b.lvl)===b&&!exPass(b.lvl)?`Уровень ${b.lvl} пройден — можно сдавать экзамен ${b.lvl}.`:''):'Нужно 80%. Разбери ошибки ниже, потренируй их в «Работе над ошибками» и попробуй снова.'}
+  info=passed?(nb&&!was?`Дальше модуль ${nb.i+1} «${esc(nb.n)}».`:lvlBlock(b.lvl)===b&&!exPass(b.lvl)?`Уровень ${b.lvl} пройден — можно сдавать экзамен ${b.lvl}.`:''):'Нужно 80%. Разбери ошибки ниже, потренируй их в «Работе над ошибками» и попробуй снова.'}
  if(L.exam){passed=acc>=70;S.ex=S.ex||{};const was=exPass(L.exam);S.ex[L.exam]=Math.max(exBest(L.exam)||0,acc);bonus=passed?(was?10:50):0;
   info=(passed?`Уровень ${L.exam} подтверждён.`:'Для сдачи нужно 70%. Посмотри, какая часть слабее, и повтори её юниты.')+(L.secs?`</p><div class="secs">${Object.entries(L.secs).filter(x=>x[1][1]).map(([n,r])=>`<div><span>${esc(n)}</span><b>${Math.round(r[0]/r[1]*100)}%</b></div>`).join('')}</div><p>`:'')}
  if(L.text){(S.tx[L.text.id]=S.tx[L.text.id]||{})[L.mode]=1}
@@ -874,7 +874,7 @@ function render(){({ielts:vIelts,home:vHome,texts:vTexts,review:vReview,dict:vDi
 addEventListener('resize',moveInd);
 function greet(){const h=new Date().getHours();return h<5?'Доброй ночи':h<12?'Доброе утро':h<18?'Добрый день':'Добрый вечер'}
 function nextStep(){for(const b of BLOCKS){
-  for(const u of b.us)if(!unitDone(u)){if(!unlocked(u))return null;const li=U(u.id).l.findIndex(x=>!x);return{u,b,li:li<0?TEST:li}}
+  for(const u of b.us)if(!unitDone(u)){const li=U(u.id).l.findIndex(x=>!x);return{u,b,li:li<0?TEST:li}}
   if(!cpPass(b.i))return{cp:b.i,b};
   if(lvlBlock(b.lvl)===b&&exBest(b.lvl)===undefined&&!UNITS.filter(u=>u.lvl===b.lvl).every(u=>U(u.id).placed))return{ex:b.lvl,b}}  // уровень, засчитанный тестом, экзамен не навязываем
  return null}
@@ -885,23 +885,21 @@ function scaleHTML(cur){return`<div class="scale">${['A1','A2','B1','B2','C1'].f
  return`<div class="sg l-${l} ${cur===l?'here':''}" style="flex:${us.length}"><div class="tr"><i style="width:${d/us.length*100}%"></i></div><div class="lb"><b>${l}</b><small>${exPass(l)?'подтверждён':cur===l?'ты здесь':d?d+'/'+us.length:''}</small></div></div>`}).join('')}</div>`}
 /* первый запуск: сначала тест на уровень, чтобы не заставлять знающего человека проходить A1 */
 const isNew=()=>S.placed===undefined&&!S.xp&&!Object.values(S.units).some(x=>x.best||x.l.some(Boolean));
-function vWelcome(){$('#view').innerHTML=`<header class="top"><div><div class="hello">Добро пожаловать</div><h1>English</h1></div></header>
- <section class="today l-A2">${scaleHTML('')}<div class="nt">Сначала определим твой уровень</div>
- <p style="margin:-6px 0 16px;color:var(--mut);font-size:15px">Около 30 вопросов, 6–8 минут, уровни от A1 до C1 вперемешку. Тест подстраивается: ответил верно — следующий вопрос сложнее, ошибся — проще. По результату курс начнётся с нужной темы — знакомое проходить заново не придётся.</p>
- <div class="secs" style="margin-bottom:16px"><div><span>Грамматика</span><small>от to be до инверсии (C1)</small></div><div><span>Слова</span><small>перевод</small></div><div><span>На слух</span><small>слова и смысл фраз</small></div></div>
- <button class="go" onclick="startPlacement()">Пройти тест</button>
- <p style="margin:16px 0 0;font-size:14px;color:var(--mut)">Совсем не знаешь английский? <button class="lnk" style="padding:0" onclick="S.placed=0;S.plv='A1';save();render()">Начать с нуля</button></p></section>
- <div class="card"><b>Как устроен курс</b><p class="mut" style="font-size:14px;margin:6px 0 0">32 юнита от A1 до C1, сгруппированы в 10 модулей. В каждом юните 6 уроков: слова, правило, речь, текст, разговор и проверка. В конце модуля — контрольная, в конце уровня — экзамен в формате Cambridge.</p></div>`}
-function vHome(){if(isNew())return vWelcome();const st=streak(),tx=todayXP(),due=dueKeys().length,nx=nextStep(),ne=errKeys().length;
+const beginZero=()=>{S.placed=0;S.plv='A1';save();render()};
+const welcomeHTML=()=>`<section class="today l-A2">${scaleHTML('')}<div class="nt">С чего начнём?</div>
+ <p style="margin:-6px 0 16px;color:var(--mut);font-size:15px">Весь материал открыт: выбирай любой юнит ниже или иди по порядку с первого.</p>
+ <button class="go" onclick="beginZero();startUnitLesson(UNITS[0].id,0)">Начать с первого урока</button>
+ <p style="margin:16px 0 0;font-size:14px;color:var(--mut)">Не знаешь, с какой темы начать? <button class="lnk" style="padding:0" onclick="startPlacement()">Пройди тест на уровень</button>: около 30 вопросов, он подскажет место. Закрывать ничего не будет.</p></section>`;
+function vHome(){const nw=isNew(),st=streak(),tx=todayXP(),due=dueKeys().length,nx=nextStep(),ne=errKeys().length;
  const curL=nx?nx.b.lvl:'C1',left=UNITS.filter(u=>!unitDone(u)).length;
  let h=`<header class="top"><div><div class="hello">${greet()}</div><h1>English</h1></div><div class="stats"><div><b>${st}</b>${days(st)} подряд</div><div><b>${tx}/${S.goal}</b>XP сегодня</div></div></header>
- <section class="today l-${curL}">${scaleHTML(curL)}`;
- if(nx&&nx.u)h+=`<div class="nx">Модуль ${nx.b.i+1} «${esc(nx.b.n)}», юнит ${nx.u.ui+1}, урок ${nx.li+1} «${LESSONS[nx.li].n}»</div><div class="nt">${esc(nx.u.t)}<small style="display:block;font:14px var(--sans);color:var(--mut);margin-top:2px">${esc(nx.u.s)}</small></div><button class="go" onclick="startUnitLesson('${nx.u.id}',${nx.li})">${S.xp?'Продолжить':'Начать курс'}</button>
+ ${nw?welcomeHTML():`<section class="today l-${curL}">${scaleHTML(curL)}`}`;
+ if(nw);else if(nx&&nx.u)h+=`<div class="nx">Модуль ${nx.b.i+1} «${esc(nx.b.n)}», юнит ${nx.u.ui+1}, урок ${nx.li+1} «${LESSONS[nx.li].n}»</div><div class="nt">${esc(nx.u.t)}<small style="display:block;font:14px var(--sans);color:var(--mut);margin-top:2px">${esc(nx.u.s)}</small></div><button class="go" onclick="startUnitLesson('${nx.u.id}',${nx.li})">${S.xp?'Продолжить':'Начать курс'}</button>
   ${S.placed===undefined&&nx.u.ui<3?`<p style="margin:14px 0 0;font-size:14px">Уже знаешь английский? <button class="lnk" style="padding:0" onclick="startPlacement()">Пройди тест на уровень</button> — 10 минут, и знакомые темы засчитаются.</p>`:''}`;
- else if(nx&&nx.cp!==undefined)h+=`<div class="nx">Модуль ${nx.b.i+1} пройден</div><div class="nt">Контрольная ${nx.b.i+1}: ${esc(nx.b.n)}<small style="display:block;font:14px var(--sans);color:var(--mut);margin-top:2px">нужно 80%, чтобы открыть следующий модуль</small></div><button class="go" onclick="openCheck(${nx.cp})">Перейти к контрольной</button>`;
+ else if(nx&&nx.cp!==undefined)h+=`<div class="nx">Модуль ${nx.b.i+1} пройден</div><div class="nt">Контрольная ${nx.b.i+1}: ${esc(nx.b.n)}<small style="display:block;font:14px var(--sans);color:var(--mut);margin-top:2px">нужно 80%</small></div><button class="go" onclick="openCheck(${nx.cp})">Перейти к контрольной</button>`;
  else if(nx&&nx.ex)h+=`<div class="nx">Уровень ${nx.ex} пройден</div><div class="nt">Экзамен ${nx.ex}<small style="display:block;font:14px var(--sans);color:var(--mut);margin-top:2px">${EXF[nx.ex]}</small></div><button class="go" onclick="openExam('${nx.ex}')">Перейти к экзамену</button>`;
  else h+=`<div class="nt">Курс пройден</div><button class="go" onclick="go('review')">Повторять</button>`;
- h+=`<p style="margin:14px 0 0;font-size:13px;color:var(--mut)">${left?`До конца C1: ${left} ${left%10===1&&left!==11?'юнит':left%10>=2&&left%10<=4&&(left<10||left>20)?'юнита':'юнитов'}, контрольные и экзамены`:'Все юниты пройдены'}</p></section>
+ h+=`${nw?'':`<p style="margin:14px 0 0;font-size:13px;color:var(--mut)">${left?`До конца C1: ${left} ${left%10===1&&left!==11?'юнит':left%10>=2&&left%10<=4&&(left<10||left>20)?'юнита':'юнитов'}, контрольные и экзамены`:'Все юниты пройдены'}</p></section>`}
  ${ne?`<button class="card rowcard" onclick="errSheet()"><span class="num" style="color:var(--bad)">${ne}</span><div><b>Работа над ошибками</b><small>задания, где ты ошибся — исчезнут после двух верных ответов</small></div><span class="arr">›</span></button>`:''}
  ${due?`<button class="card rowcard" onclick="go('review')"><span class="num">${due}</span><div><b>Пора повторить</b><small>слова и фразы, которые начинают забываться</small></div><span class="arr">›</span></button>`:''}
  ${backupDue()?`<button class="card rowcard" onclick="exportData()"><span class="num">⤓</span><div><b>Сохрани копию прогресса</b><small>${S.bk?`последняя — ${today()-S.bk} дн. назад`:'ещё ни разу не сохранял'}. Файл в «Файлы» или iCloud Drive</small></div><span class="arr">›</span></button>`:''}
@@ -910,26 +908,26 @@ function vHome(){if(isNew())return vWelcome();const st=streak(),tx=todayXP(),due
  let lvl='';BLOCKS.forEach(b=>{
   if(b.lvl!==lvl){lvl=b.lvl;h+=`<div class="lvh l-${lvl}"><b>${lvl}</b><span>${LV[lvl]||''}</span></div>`}
   h+=`<div class="l-${b.lvl}"><div class="mod"><small>Модуль ${b.i+1}, юниты ${b.a+1}–${b.z+1}</small><b>${esc(b.n)}</b></div><div class="toc">`;
-  b.us.forEach(u=>{const op=unlocked(u),s=U(u.id),cur=nx&&nx.u&&nx.u.id===u.id,done=s.best>=80;
-   h+=`<button class="unit ${op?'':'lock'} ${cur?'cur':''}" onclick="openUnit('${u.id}')"><span class="n">${u.ui+1}</span><span class="b"><b>${esc(u.t)}</b><small>${esc(u.s)}</small><span class="trk">${LESSONS.map((l,li)=>`<i class="${li===TEST?'t ':''}${(li<TEST?s.l[li]:done)?'on':''}"></i>`).join('')}</span></span><span class="st ${done?'ok':''}">${!op?'🔒':done?s.best+'%':cur?'сейчас':''}</span></button>`});
+  b.us.forEach(u=>{const s=U(u.id),cur=nx&&nx.u&&nx.u.id===u.id,done=s.best>=80;
+   h+=`<button class="unit ${cur?'cur':''}" onclick="openUnit('${u.id}')"><span class="n">${u.ui+1}</span><span class="b"><b>${esc(u.t)}</b><small>${esc(u.s)}</small><span class="trk">${LESSONS.map((l,li)=>`<i class="${li===TEST?'t ':''}${(li<TEST?s.l[li]:done)?'on':''}"></i>`).join('')}</span></span><span class="st ${done?'ok':''}">${done?s.best+'%':cur?'сейчас':''}</span></button>`});
   const co=cpOpen(b.i),cb=cpBest(b.i);
-  h+=`<button class="unit cp ${co||cb?'':'lock'}" onclick="openCheck(${b.i})"><span class="n">КР</span><span class="b"><b>Контрольная ${b.i+1}</b><small>${cpPass(b.i)?'сдана':co?'готова к сдаче, нужно 80%':`после юнитов ${b.a+1}–${b.z+1}`}</small></span><span class="st ${cpPass(b.i)?'ok':''}">${cb?cb+'%':co?'':'🔒'}</span></button></div>`;
-  if(lvlBlock(b.lvl)===b){const eo=exOpen(b.lvl),eb=exBest(b.lvl);
-   h+=`<button class="exam ${eo?'':'lock'}" onclick="openExam('${b.lvl}')"><div><small>Экзамен уровня</small><b>${b.lvl}: ${LV[b.lvl]}</b><small>${exPass(b.lvl)?'сдан, уровень подтверждён':eo?EXF[b.lvl]:'откроется после контрольной '+(b.i+1)}</small></div><span class="sc">${eb!==undefined?eb+'%':eo?'':'🔒'}</span></button>`}
+  h+=`<button class="unit cp" onclick="openCheck(${b.i})"><span class="n">КР</span><span class="b"><b>Контрольная ${b.i+1}</b><small>${cpPass(b.i)?'сдана':co?'готова к сдаче, нужно 80%':`по юнитам ${b.a+1}–${b.z+1}, нужно 80%`}</small></span><span class="st ${cpPass(b.i)?'ok':''}">${cb?cb+'%':''}</span></button></div>`;
+  if(lvlBlock(b.lvl)===b){const eb=exBest(b.lvl);
+   h+=`<button class="exam" onclick="openExam('${b.lvl}')"><div><small>Экзамен уровня</small><b>${b.lvl}: ${LV[b.lvl]}</b><small>${exPass(b.lvl)?'сдан, уровень подтверждён':EXF[b.lvl]}</small></div><span class="sc">${eb!==undefined?eb+'%':''}</span></button>`}
   h+='</div>'});
  $('#view').innerHTML=h}
-function openCheck(i){const b=BLOCKS[i],o=cpOpen(i)||cpBest(i);
+function openCheck(i){const b=BLOCKS[i];
  openSheet(`<div class="uh l-${b.lvl}"><small>Модуль ${i+1}, уровень ${b.lvl}</small><h2>Контрольная ${i+1}: ${esc(b.n)}</h2></div>
  <p>Около 25 заданий по юнитам ${b.a+1}–${b.z+1}: грамматика, слова, перевод, чтение, диктант. Всё пишешь сам, подсказок и повторов нет.</p>
- <p class="mut" style="font-size:15px">${cpBest(i)?`Лучший результат: ${cpBest(i)}%. `:''}Нужно 80% — тогда откроется следующий модуль.</p>
+ <p class="mut" style="font-size:15px">${cpBest(i)?`Лучший результат: ${cpBest(i)}%. `:''}Для сдачи нужно 80%.${cpOpen(i)?'':' Юниты модуля ещё не пройдены, но пробовать можно сразу.'}</p>
  <div class="wl">${b.us.map(u=>`<div class="wr"><span class="dot ${unitDone(u)?'l2':''}"></span><div><b>${u.ui+1}. ${esc(u.t)}</b><small>${esc(u.s)}</small></div></div>`).join('')}</div>
- ${o?`<button class="btn" onclick="startLesson({q:buildCheck(${i}),cp:${i},test:1})">Начать контрольную</button>`:`<p>Сначала пройди все юниты модуля — сдай их тесты на 80%.</p>`}`)}
-function openExam(l){const lb=lvlBlock(l),o=exOpen(l)||exBest(l)!==undefined;
+ <button class="btn" onclick="startLesson({q:buildCheck(${i}),cp:${i},test:1})">Начать контрольную</button>`)}
+function openExam(l){
  openSheet(`<div class="uh l-${l}"><small>Экзамен уровня ${EXF[l]}</small><h2>${l}: ${LV[l]}</h2></div>
  <p>Пять частей, как на настоящем экзамене. Около 40 заданий, 20–25 минут.</p>
  <div class="secs">${[['Чтение','2 текста и вопросы'],['Аудирование','запись без текста и диктант'],['Грамматика и лексика','16–18 заданий'],['Письмо','короткий текст о себе'],['Говорение','2 вопроса вслух']].map(x=>`<div><span>${x[0]}</span><small>${x[1]}</small></div>`).join('')}</div>
  <p class="mut" style="font-size:15px">${exBest(l)!==undefined?`Лучший результат: ${exBest(l)}%. `:''}Для сдачи нужно 70% — как в Cambridge. В конце увидишь результат по каждой части.</p>
- ${o?`<button class="btn" onclick="startLesson({q:buildExam('${l}'),exam:'${l}',test:1})">Начать экзамен</button>`:`<p>Экзамен откроется после контрольной ${lb.i+1}.</p>`}`)}
+ <button class="btn" onclick="startLesson({q:buildExam('${l}'),exam:'${l}',test:1})">Начать экзамен</button>`)}
 function errSheet(){const ks=errKeys(),top={};ks.forEach(k=>{const p=k.split('|'),u=p[0]==='m'?null:UMAP[p[1]],t=u?`${u.ui+1}. ${u.s}`:p[0]==='i'?'Лексика IELTS':'Мои слова';top[t]=(top[t]||0)+1});
  openSheet(`<small>Работа над ошибками</small><h2 style="margin:4px 0 6px">${ks.length?`${ks.length} ${ks.length%10===1&&ks.length%100!==11?'задание':ks.length%10>=2&&ks.length%10<=4&&(ks.length%100<10||ks.length%100>20)?'задания':'заданий'} с ошибками`:'Ошибок нет'}</h2>
  <p class="mut" style="font-size:15px;margin-top:0">Сюда попадает каждая ошибка из уроков, контрольных и экзаменов. Задание уходит из списка, когда ответишь верно два раза подряд.</p>
@@ -937,7 +935,7 @@ function errSheet(){const ks=errKeys(),top={};ks.forEach(k=>{const p=k.split('|'
  <button class="btn" onclick="startLesson({q:errKeys().slice(0,12).map(exFor).filter(Boolean),review:1,label:'err'})">Тренировать ${Math.min(12,ks.length)}</button>`:''}`)}
 
 /* слово дня — из открытых юнитов, меняется раз в сутки */
-function wodHTML(){const ws=UNITS.filter(unlocked).flatMap(u=>u.words).filter(w=>w.ex);if(!ws.length)return'';
+function wodHTML(){const ws=UNITS.filter(reached).flatMap(u=>u.words).filter(w=>w.ex);if(!ws.length)return'';
  const w=ws[(today()*7919)%ws.length],inS=!!S.srs[w.key];
  return`<div class="card"><small>Слово дня</small><div class="wod" style="margin-top:6px"><div class="b"><b>${esc(w.en)}</b><span class="mut">${esc(w.ru)}</span><i data-say="${esc(w.ex)}">${esc(w.ex)}</i></div><button class="say" data-say="${esc(w.en)}" aria-label="Озвучить">🔊</button></div>
  ${inS?'':`<button class="lnk" onclick="S.srs['${w.key}']={b:0,d:today()};save();toast('Добавлено в повторение');render()">Добавить в повторение</button>`}</div>`}
@@ -947,12 +945,6 @@ let SHT=0;
 function openSheet(h){clearTimeout(SHT);const s=$('#sheet');s.classList.remove('out');$('#sc').innerHTML='<div class="grab"></div>'+h;s.classList.remove('hidden');$('#sc').scrollTop=0}
 function closeSheet(){const s=$('#sheet');if(s.classList.contains('hidden')||s.classList.contains('out'))return;s.classList.add('out');SHT=setTimeout(()=>{s.classList.add('hidden');s.classList.remove('out')},220)}
 function openUnit(id){const u=UMAP[id];
- if(!unlocked(u)){const p=UNITS[u.ui-1],b=blockOf(u);
-  if(unitDone(p)&&b.a===u.ui)return openSheet(`<div class="uh l-${u.lvl}"><small>Юнит ${u.ui+1}, модуль ${b.i+1} «${esc(b.n)}»</small><h2>${esc(u.t)}</h2><div class="mut" style="font-size:15px">${esc(u.s)}</div></div>
-  <p>Новый модуль откроется, когда ты сдашь контрольную ${b.i} на 80%.</p><button class="btn" onclick="openCheck(${b.i-1})">К контрольной ${b.i}</button>`);
-  openSheet(`<div class="uh"><small>Юнит ${u.ui+1}, уровень ${u.lvl}</small><h2>${esc(u.t)}</h2><div class="mut" style="font-size:15px">${esc(u.s)}</div></div>
-  <p>Юнит закрыт. Он откроется, когда ты сдашь тест юнита ${p.ui+1} «${esc(p.t)}» на 80%.</p><p class="mut" style="font-size:14px">Уже знаешь эти темы? Сдай тест сразу — так можно перескочить вперёд.</p>
-  <button class="btn" onclick="startUnitLesson('${p.id}',TEST)">Сдать тест юнита ${p.ui+1}</button>${refHTML(u)}`);return}
  const s=U(id);
  openSheet(`<div class="uh"><small>Юнит ${u.ui+1}, уровень ${u.lvl}</small><h2>${esc(u.t)}</h2><div class="mut" style="font-size:15px">${esc(u.s)}</div></div>
  <div class="meter"><i style="width:${unitProg(u)*100}%"></i></div><div style="margin-bottom:14px"><small>${Math.round(unitProg(u)*100)}% юнита${s.best?`, лучший тест ${s.best}%`:''}</small></div>
@@ -970,10 +962,10 @@ function vTexts(){const list=UNITS.filter(u=>u.tx);
  <p class="mut" style="margin:-6px 0 14px;font-size:15px">Слушай — текст скрыт, проверяешь понимание на слух. Читай — нажимаешь на предложение, слышишь его и видишь перевод. После текста — вопросы.</p>`;
  h+=`<div class="sec">Живое аудио: BBC Learning English</div><div class="toc">${LIVE.map(x=>`<a class="alink l-${x[2]}" href="${x[3]}" target="_blank" rel="noopener"><span class="lvt">${x[2]}</span><div><b>${esc(x[0])}</b><small>${esc(x[1])}</small></div><span class="mut">↗</span></a>`).join('')}</div>
  <p class="mut" style="font-size:14px;margin:8px 2px 0">Как слушать: первый раз без текста, второй — с текстом на сайте. Выпиши 3 новых слова через «＋ Слово» в Словаре — они попадут в повторение.</p>`;
- let lvl='';list.forEach(u=>{const op=unlocked(u),d=S.tx[u.id]||{};
+ let lvl='';list.forEach(u=>{const d=S.tx[u.id]||{};
   if(u.lvl!==lvl){if(lvl)h+='</div>';lvl=u.lvl;h+=`<div class="toc-h"><b>${lvl}</b><small>${LV[lvl]||''}</small></div><div class="toc">`}
-  h+=`<div class="txt ${op?'':'lock'}"><div class="b"><b>${esc(u.tx.t)}</b><small>Юнит ${u.ui+1}: ${esc(u.t)}, ${u.tx.s.length} предложений</small></div>
-  <div class="acts">${op?`<button class="pill ${d.listen?'done':''}" onclick="startText('${u.id}','listen')">${d.listen?'✓ ':''}Слушать</button><button class="pill ${d.read?'done':''}" onclick="startText('${u.id}','read')">${d.read?'✓ ':''}Читать</button>`:'<span class="mut">🔒</span>'}</div></div>`});
+  h+=`<div class="txt"><div class="b"><b>${esc(u.tx.t)}</b><small>Юнит ${u.ui+1}: ${esc(u.t)}, ${u.tx.s.length} предложений</small></div>
+  <div class="acts"><button class="pill ${d.listen?'done':''}" onclick="startText('${u.id}','listen')">${d.listen?'✓ ':''}Слушать</button><button class="pill ${d.read?'done':''}" onclick="startText('${u.id}','read')">${d.read?'✓ ':''}Читать</button></div></div>`});
  $('#view').innerHTML=h+'</div><p style="text-align:center;margin-top:14px"><small>Тексты открываются вместе с юнитами курса</small></p>'}
 const LIVE=[['Real Easy English','короткие простые разговоры о жизни, медленная речь','A2','https://www.bbc.co.uk/learningenglish/english/features/real-easy-english'],
  ['English at Work','сериал про офис: звонки, встречи, письма — полезно для работы в IT','B1','https://www.bbc.co.uk/learningenglish/english/features/english-at-work'],
@@ -1007,11 +999,11 @@ function vReview(){const due=dueKeys(),keys=Object.keys(S.srs).filter(item),weak
  <div class="card"><b>Как это работает</b><p class="mut" style="margin:6px 0 0;font-size:14px">Каждый верный ответ отодвигает следующий повтор: 1, 3, 7, 14, 30, 60 дней. Ошибка возвращает карточку в начало. Так слова переходят в долговременную память.</p></div>`}
 function startDrill(id,pl){startLesson({q:drillSession(id),review:1,label:'drill',plan:pl?'g':0})}
 function startDialog(i){startLesson({q:dialogSession(DIALOGS[i]),review:1,label:'dialog'})}
-function startTalk(pl){if(pl)return startLesson({q:shuf(COACH.talk.filter(t=>t[3]!=='B1')).slice(0,3).map(exTalk),review:1,label:'talk',plan:'t'});const lv=UNITS.filter(unlocked).map(u=>u.lvl),has=l=>lv.includes(l);
+function startTalk(pl){if(pl)return startLesson({q:shuf(COACH.talk.filter(t=>t[3]!=='B1')).slice(0,3).map(exTalk),review:1,label:'talk',plan:'t'});const lv=UNITS.filter(reached).map(u=>u.lvl),has=l=>lv.includes(l);
  const pool=TALK.filter(t=>t[3]==='A1'||has(t[3]));startLesson({q:shuf(pool).slice(0,6).map(exTalk),review:1,label:'talk'})}
 function startReview(keys){startLesson({q:keys.map(exFor).filter(Boolean),review:1})}
 function trainer(kind){/* берём изученное; если ещё ничего — первые юниты */
- const opened=UNITS.filter(u=>unlocked(u)),seen=k=>S.srs[k];
+ const opened=UNITS.filter(reached),seen=k=>S.srs[k];
  let ws=allWords().filter(w=>seen(w.key));if(ws.length<6)ws=opened.flatMap(u=>u.words).concat(myWords());
  let os=opened.flatMap(u=>u.ord).filter(o=>seen(o.key));if(os.length<4)os=opened.flatMap(u=>u.ord);
  let q=[];
