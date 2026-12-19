@@ -1,0 +1,50 @@
+/* раздел IELTS */
+#tabs button{font-size:10px}
+.lad{margin:6px 0 4px}
+.lad button{display:grid;grid-template-columns:104px 1fr 40px;gap:10px;align-items:center;width:100%;background:none;border:0;padding:9px 0;text-align:left;font-size:15px;font-weight:600}
+.lad .tk{position:relative;height:8px;border-radius:2px;background:var(--soft)}
+.lad .tk i{position:absolute;left:0;top:0;bottom:0;border-radius:2px;background:var(--A2)}
+.lad .tk i.low{opacity:.45}
+.lad .tk u{position:absolute;top:-5px;bottom:-5px;width:3px;margin-left:-1px;background:var(--mark);border-radius:2px}
+.lad em{font:600 20px/1 var(--serif);text-align:right;font-style:normal}
+.bandrow{display:flex;align-items:flex-end;gap:22px;margin-bottom:8px}
+.bandrow div b{display:block;font:600 44px/1 var(--serif);letter-spacing:-.02em}
+.bandrow div small{font-size:13px}
+#ix{position:fixed;inset:0;z-index:30;background:var(--bg);display:flex;flex-direction:column;height:100dvh}
+#ix.hidden{display:none}
+#ix .lh b{flex:1;min-width:0;font-size:15px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+#ixt{font:600 17px var(--sans);font-variant-numeric:tabular-nums}#ixt.late{color:var(--bad)}
+#ixn{padding:0 16px 8px}#ixn:empty{display:none}#ixn .seg{margin-top:6px}
+#ixb{flex:1;overflow:hidden;display:flex;min-height:0}
+#ixb>div{flex:1;min-width:0;overflow-y:auto;overflow-x:hidden;padding:12px 20px 28px;-webkit-overflow-scrolling:touch}
+#ixb>div.off{display:none}
+#ixf{padding:12px 18px calc(env(safe-area-inset-bottom) + 12px);border-top:1px solid var(--line)}
+#ixf:empty{display:none}
+@media (min-width:900px){#ixb>div.off{display:block}#ixb>div+div{border-left:1px solid var(--line)}#ixn .pane{display:none}#ixb>div:only-child{max-width:760px;margin:0 auto}}
+.psgx{-webkit-user-select:text;user-select:text}
+.psgx p{font:400 18px/1.6 var(--serif);margin:0 0 16px;display:flex;gap:12px}
+.psgx p>b{font:700 15px/1.9 var(--sans);color:var(--A2);flex:none;width:14px}
+.iq{padding:14px 0;border-bottom:1px solid var(--line)}.iq:last-of-type{border:0}
+.iq .qt{display:flex;gap:10px;font:500 18px/1.5 var(--serif);margin-bottom:10px}
+.iq .qt>b{font:700 14px/1.9 var(--sans);color:var(--mut);flex:none;min-width:20px}
+.iq .qt input{display:inline-block;width:150px;margin:0 2px;padding:5px 9px;font:600 17px var(--serif);border-radius:8px}
+.iq .opts{margin-left:30px}.iq .opt{padding:10px 13px;font-size:17px}
+.iq .tf3{display:flex;gap:6px;margin-left:30px}.iq .tf3 .opt{flex:1;text-align:center;font:600 13px var(--sans);padding:11px 4px}
+.iq select{margin:0 0 0 30px;width:calc(100% - 30px)}
+.ins{font-size:14px;color:var(--mut);margin:18px 0 2px}.ins b{color:var(--tx)}
+.ins ol{list-style:lower-roman;font:500 17px/1.5 var(--serif);color:var(--tx);padding-left:30px;margin:8px 0}
+.rv{padding:12px 0;border-bottom:1px solid var(--line);font-size:15px}.rv .en{font-size:17px}
+.rv .r{font-weight:600;margin:4px 0}.rv .r.ok{color:var(--ok)}.rv .r.bad{color:var(--bad)}
+.rvs summary{font-weight:600;padding:12px 0;cursor:pointer}
+.bigb{font:600 72px/1 var(--serif);letter-spacing:-.03em}
+.ieta{min-height:280px;resize:vertical}
+.task{font:500 18px/1.5 var(--serif);border-left:3px solid var(--mark);padding:2px 0 2px 14px;margin:6px 0 14px;-webkit-user-select:text;user-select:text}
+.wc{display:flex;justify-content:space-between;font-size:14px;color:var(--mut);margin:8px 2px}.wc b.ok{color:var(--ok)}
+.mdl{white-space:pre-wrap;font:400 17px/1.55 var(--serif);margin:10px 0 0;-webkit-user-select:text;user-select:text}
+.chx{background:var(--card);border:1px solid var(--line);border-radius:12px;padding:12px;margin-bottom:14px}.chx svg{display:block;width:100%;height:auto}
+.chx .lg{display:flex;flex-wrap:wrap;gap:4px 16px;font-size:13px}.chx .lg i{display:inline-block;width:11px;height:11px;border-radius:2px;margin-right:6px}
+.chx table{width:100%;border-collapse:collapse;font-size:14px}.chx td,.chx th{padding:8px 4px;border-bottom:1px solid var(--line);text-align:right}.chx td:first-child,.chx th:first-child{text-align:left}
+.crit{margin:10px 0 0}.crit label{display:block;font-weight:600;font-size:15px;margin-top:12px}.crit select{margin-top:5px;font-size:15px}
+.cue ul{margin:8px 0;padding-left:20px}
+.clock{font:600 56px/1 var(--serif);text-align:center;font-variant-numeric:tabular-nums;margin:14px 0 4px}
+.tipl{margin:0;padding-left:20px}.tipl li{margin:7px 0;font-size:15px}
