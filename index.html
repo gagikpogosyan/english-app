@@ -148,6 +148,8 @@ h2{font:600 24px/1.2 var(--serif);margin:0 0 6px}
 #lf.ok #fbmsg b{color:var(--ok)}#lf.bad #fbmsg b{color:var(--bad)}
 #fbmsg div{font:600 19px/1.35 var(--serif);margin:-4px 0 12px}
 #fbmsg:empty{display:none}
+#fbmsg .why{font-size:15px;line-height:1.45;margin:0 0 12px;color:var(--ink,inherit)}#fbmsg .why span{font-weight:700}
+.wr small.mw{margin-top:6px;line-height:1.4}
 .kind{font-size:13px;color:var(--mut);font-weight:600}
 .kind.re{color:var(--bad)}
 .title{font-size:19px;font-weight:650;margin:2px 0 18px}
@@ -326,6 +328,7 @@ select{width:100%;background:var(--card);border:1.5px solid var(--line);color:va
 <script src="plus_core.js"></script>
 <script src="gen.js"></script>
 <script src="place_bank.js"></script>
+<script src="place_why.js"></script>
 <script src="place.js"></script>
 <script src="ielts_data.js"></script>
 <script src="ielts_path.js"></script>
@@ -790,13 +793,15 @@ function check(){const e=L.q[L.i];if(L.st.checked)return;L.st.checked=true;
  if(e.free){if($('#know'))$('#know').remove();sfx(ok);if(e.sayAfter)speak(e.sayAfter);
   setFb(ok?'ok':'bad',ok?'Угадал':'Это слово значит',`${esc(e.nw.en)} — ${esc(e.nw.ru)}`);const b=$('#lbtn');b.textContent='Дальше';b.disabled=false;b.className='btn '+(ok?'ok':'bad');b.onclick=next;return}
  if(ok){L.xp+=L.test?2:1;sfx(true)}else{sfx(false);const b=e.alt&&!e.retry?{...e.alt,u:e.u}:e;if(!L.test&&(e.retry||0)<2)L.q.push({...b,retry:(e.retry||0)+1,opts:b.opts&&!b.tf?shuf(b.opts):b.opts,tiles:b.tiles&&shuf(b.tiles)})}
- if(!ok){const a0=e.ans.split(' || ')[0];if(!e.retry)(L.miss=L.miss||[]).push({q:e.mq||e.big||e.sent||e.listen||'',a:a0,g:given||''});
+ if(!ok){const a0=e.ans.split(' || ')[0];if(!e.retry)(L.miss=L.miss||[]).push({q:e.mq||e.big||e.sent||e.listen||'',a:a0,g:given||'',w:e.why||WHYG[e.key]||''});
   let fx='';if(e.k!=='choice'&&given)fx+=`<div class="fix"><small>Твой ответ</small><s>${esc(given)}</s><small>Правильно</small>${markDiff(a0,given)}</div>`;
   if(e.u&&e.u.th&&/Грамматика|Перевод|Фраза/.test(e.kind||''))fx+=`<details class="ctx rule"><summary>Вспомнить правило: ${esc(e.u.s)}</summary><div class="theory">${e.u.th}</div></details>`;
   if(fx)$('#lb').insertAdjacentHTML('beforeend',fx)}
  if(e.sayAfter)speak(e.sayAfter);
  setFb(ok?'ok':'bad',ok?rnd(['Верно','Правильно','Точно','Так и есть']):'Правильный ответ',ok?esc(e.note||''):esc(e.ans.split(' || ')[0]));
- if(e.why)$('#fbmsg').insertAdjacentHTML('beforeend',`<p class="why">${esc(e.why)}</p>`);
+ const why=e.why||(typeof WHYG!=='undefined'&&WHYG[e.key])||'';
+ if(e.heard)$('#fbmsg').insertAdjacentHTML('beforeend',`<p class="why"><span>Звучало:</span> ${esc(e.heard)}</p>`);
+ if(why)$('#fbmsg').insertAdjacentHTML('beforeend',`<p class="why"><span>${ok?'Почему так:':'Почему:'}</span> ${esc(why)}</p>`);
  const btn=$('#lbtn');btn.textContent='Дальше';btn.disabled=false;btn.className='btn '+(ok?'ok':'bad');btn.onclick=next}
 /* подсвечивает слова правильного ответа, которых нет в ответе ученика */
 function markDiff(a,g){const h=norm(g).split(' '),used=new Set();
@@ -826,7 +831,7 @@ function finish(){stopAll();const acc=L.done?Math.round(L.ok/L.done*100):100;let
  $('#lb').innerHTML=`<div class="done">${L.place?`<div class="kind">Тест на уровень</div><div class="big">${S.plv}</div><h2>${head}</h2><div class="mut">сложность вопросов подстраивалась под твои ответы, поэтому важен не процент, а уровень, где ты стал ошибаться</div>`:`<div class="kind">${L.test?'Тест':'Итог'}</div><div class="big">${acc}<small>%</small></div><h2>${head}</h2><div class="mut">верных ответов</div>`}
  <div class="done-stats"><div><b>+${gained}</b><span>XP</span></div><div><b>${L.ok}/${L.done}</b><span>заданий</span></div><div><b>${Math.floor(sec/60)}:${String(sec%60).padStart(2,'0')}</b><span>время</span></div></div>
  ${info?`<p class="mut">${info}</p>`:''}
- ${L.miss&&L.miss.length?`<div class="sec">Разбор ошибок — прочитай и повтори вслух</div><div class="wl">${L.miss.map(m=>`<div class="wr" data-say="${esc(m.a.replace(/ … /g,' '))}"><div><small>${esc(m.q.replace('___','…'))}</small><b>${esc(m.a)}</b>${m.g?`<small>ты написал: ${esc(m.g)}</small>`:''}</div><span class="mut">🔊</span></div>`).join('')}</div>${L.place?'':'<p class="mut" style="font-size:14px">Эти задания вернутся в повторении на вкладке «Практика».</p>'}`:''}</div>`;
+ ${L.miss&&L.miss.length?`<div class="sec">Разбор ошибок — прочитай и повтори вслух</div><div class="wl">${L.miss.map(m=>`<div class="wr" data-say="${esc(m.a.replace(/ … /g,' '))}"><div><small>${esc(m.q.replace('___','…'))}</small><b>${esc(m.a)}</b>${m.g?`<small>${L.place?'твой ответ':'ты написал'}: ${esc(m.g)}</small>`:''}${m.w?`<small class="mw">${esc(m.w)}</small>`:''}</div><span class="mut">🔊</span></div>`).join('')}</div>${L.place?'':'<p class="mut" style="font-size:14px">Эти задания вернутся в повторении на вкладке «Практика».</p>'}`:''}</div>`;
  $('#lp').style.width='100%';$('#lc').textContent='';setFb('');const btn=$('#lbtn');btn.className='btn';btn.textContent='Продолжить';btn.disabled=false;btn.onclick=closeLesson;if(passed)sfx('win')}
 /* ===== тест на уровень: по 2 вопроса на каждый юнит, уже известные юниты засчитываются ===== */
 /* тест на уровень — адаптивный, от A1 до C1 (логика и банк заданий в place.js) */

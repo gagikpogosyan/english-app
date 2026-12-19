@@ -51,17 +51,19 @@ const plBand=i=>{const us=UNITS.filter(u=>u.lvl===PL_LV[i]);return{lvl:PL_LV[i],
 /* виды заданий: [название, доля в тесте]; e (найди правильное предложение) в итоге считается грамматикой */
 const PL_T={g:['Грамматика',.32],v:['Слова в контексте',.2],l:['На слух',.15],r:['Чтение',.13],d:['Живая речь',.1],e:['Грамматика',.1]};
 const PL_Q=Object.fromEntries(PL_LV.map((L,i)=>[i,Object.fromEntries(Object.entries(PLB[L]).map(([t,x])=>[t,x.split('\n').map(l=>l.split('|'))]))]));
+const PL_W={g:[[],[],[],WHYX.B2.split('\n'),WHYX.C1.split('\n')]};
+PL_LV.forEach((L,i)=>Object.entries(WHYB[L]).forEach(([t,x])=>(PL_W[t]=PL_W[t]||[])[i]=x.split('\n')));
 /* все задания вида t уровня lv: [номер, как собрать] */
 function plPool(lv,t){const mk=(id,o,ans,bad)=>({id,f:()=>({k:'choice',key:null,bd:lv,t,kind:'Тест на уровень: '+PL_T[t][0].toLowerCase(),...o,ans,opts:[...shuf([ans,...bad]),PL_IDK],c:1/(bad.length+1)})});
  if(t==='g'){const b=plBand(lv),out=[];
-  for(let i=b.a;i<=b.z;i++)UNITS[i].gram.forEach(g=>{if(g.q.includes('___')&&!/[а-яё…]/i.test(g.q+g.a+g.d.join('')))out.push(mk(g.key,{title:'Выбери правильный вариант',sent:g.q,pt:i},g.a.split(' || ')[0],g.d))});
-  (lv===3?PL_B2:lv===4?PL_C1:[]).forEach((x,i)=>out.push(mk(lv+'g'+i,{title:'Выбери правильный вариант',sent:x[0]},x[1],x[2].split('|'))));return out}
- return PL_Q[lv][t].map((x,i)=>{const id=lv+t+i;
-  if(t==='v')return mk(id,{title:'Какое слово подходит?',sent:x[0]},x[1],x.slice(2));
-  if(t==='d')return mk(id,{title:'Что ответить?',sent:'— '+x[0]},x[1],x.slice(2));
-  if(t==='e')return mk(id,{title:'Какое предложение правильное?',mq:'Правильное предложение'},x[0],x.slice(1));
-  if(t==='l')return mk(id,{title:x[1],listen:x[0],mq:x[1],why:'Звучало: '+x[0]},x[2],x.slice(3));
-  return mk(id,{title:x[1],sent:x[0],rd:1,mq:x[1]},x[2],x.slice(3))})}
+  for(let i=b.a;i<=b.z;i++)UNITS[i].gram.forEach(g=>{if(WHYG[g.key])out.push(mk(g.key,{why:WHYG[g.key],title:'Выбери правильный вариант',sent:g.q,pt:i},g.a.split(' || ')[0],g.d))});
+  (lv===3?PL_B2:lv===4?PL_C1:[]).forEach((x,i)=>out.push(mk(lv+'g'+i,{why:PL_W.g[lv][i],title:'Выбери правильный вариант',sent:x[0]},x[1],x[2].split('|'))));return out}
+ return PL_Q[lv][t].map((x,i)=>{const id=lv+t+i,why=PL_W[t][lv][i];
+  if(t==='v')return mk(id,{why,title:'Какое слово подходит?',sent:x[0]},x[1],x.slice(2));
+  if(t==='d')return mk(id,{why,title:'Что ответить?',sent:'— '+x[0]},x[1],x.slice(2));
+  if(t==='e')return mk(id,{why,title:'Какое предложение правильное?',mq:'Правильное предложение'},x[0],x.slice(1));
+  if(t==='l')return mk(id,{title:x[1],listen:x[0],mq:x[1],why,heard:x[0]},x[2],x.slice(3));
+  return mk(id,{why,title:x[1],sent:x[0],rd:1,mq:x[1]},x[2],x.slice(3))})}
 /* следующее задание: вид, которого пока не хватает, уровень рядом с текущей оценкой, тема, которой ещё не было */
 function plItem(lv,P){const n=P.hist.length+1,cnt={};P.hist.forEach(x=>cnt[x.t]=(cnt[x.t]||0)+1);
  const ts=Object.keys(PL_T).map(t=>[t,PL_T[t][1]*n-(cnt[t]||0)+Math.random()*.5]).sort((a,b)=>b[1]-a[1]).map(x=>x[0]),seen=new Set(S.plu||[]),pts=P.hist.map(x=>x.pt);
