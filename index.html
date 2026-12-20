@@ -310,6 +310,7 @@ select{width:100%;background:var(--card);border:1.5px solid var(--line);color:va
 @media (prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
 </style>
 <link rel="stylesheet" href="ielts.css">
+<link rel="stylesheet" href="fx.css">
 </head>
 <body>
 <div id="app"><main id="view"></main><nav id="tabs"></nav></div>
@@ -1120,5 +1121,6 @@ if('serviceWorker' in navigator&&location.protocol==='https:'){const SWC=navigat
  SWC.register('sw.js',{updateViaCache:'none'}).then(reg=>{const chk=()=>reg.update().catch(()=>{});document.addEventListener('visibilitychange',()=>{if(!document.hidden)chk()});setInterval(chk,30*60e3)}).catch(()=>{});
  SWC.addEventListener('controllerchange',()=>{if(!had||pend)return;pend=true;const go=()=>location.reload();if(!L&&!IX)go();else{const c=closeLesson,x=ieClose;closeLesson=function(){c();if(!IX)go()};ieClose=function(){x();go()}}})}
 </script>
+<script src="fx.js"></script>
 </body>
 </html>
