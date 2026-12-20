@@ -11,39 +11,67 @@ const tqDone=()=>Object.keys(S.tq||{}).length;
 const tqWrong=()=>Object.keys(S.tq||{}).filter(i=>!S.tq[i]&&TQ[i]).map(Number);
 function tqMark(i,ok){(S.tq=S.tq||{})[i]=ok?1:0;ok?S.ok++:S.no++;save()}
 
-function tqEx(i){const[q,o,a,psg]=TQ[i];
- if(!o)return{k:'type',tt:i,kind:'Грамматика',title:'Впиши форму глагола',sent:q,ans:a};
- return{k:'choice',tt:i,kind:'Тест',title:psg?'True или False?':'Выбери ответ',sent:q,opts:psg?o:shuf(o),ans:o[a],tf:psg?1:0,pass:psg}}
-function tqStart(ids){if(!ids.length){toast('Здесь пока пусто');return}
- startLesson({q:ids.map(tqEx),label:'tests',hd:'Набор пройден'})}
-function tqSet(s,n){const[a,b]=TQR[s],from=a+n*TQN;tqStart(Array.from({length:Math.min(TQN,b-from)},(_,i)=>from+i))}
+/* страница заданий: список, как в файле — номер, варианты A) B) C), объяснение под ответом */
+let TQP=null;
+/* номер вопроса — тот, что стоит в файле */
+const TQNUM={};TQDOC.forEach(sec=>sec.forEach(b=>{if(b[0]==='q')TQNUM[b[1]]=b[2];if(b[0]==='m')TQNUM[b[3][0]]=b[2]}));
+/* маленькая картинка к слову — показывается после ответа */
+const TQPIC=Object.fromEntries(('shoe 👞,cap 🧢,t-shirt 👕,sweater 🧶,glove 🧤,tie 👔,skirt 👗,scarf 🧣,blouse 👚,jacket 🧥,grandmother 👵,aunt 👩,mother 👩‍👦,uncle 👨,pianist 🎹,baker 🥖,butcher 🥩,barber 💈,dentist 🦷,doctor 🩺,log 🪵,cushion 🛋️,remote control 📺,teaspoon 🥄,cups ☕,tray 🍽️,curtain 🪟,sofa 🛋️,ceiling 🏠,fire place 🔥,rug 🧶,sunny ☀️,raining 🌧️,thunder ⛈️,rainbow 🌈,winter ❄️,spring 🌷,summer 🏖️,autumn 🍂,foggy 🌫️,snow ❄️,taxes 🧾,fare 🚌,salary 💰,wages 💵,army 🪖,referee 🟨,beach 🏖️,galleries 🖼️,surgery 🏥,prescription 📝,uniforms 👮,ladder 🪜,pitch 🏟️,windscreen 🚗,headlights 💡,radiator 🌡️,oil 🛢️,bunch 🍌,jar 🫙,bottle 🍾,can 🥫,Bulldozer 🚜,Paver 🚧').split(',').map(x=>{const k=x.lastIndexOf(' ');return[x.slice(0,k),x.slice(k+1)]}));
+/* перемешиваем только там, где правильный вариант почти всегда стоит первым (так в части файла и в сопоставлениях) */
+function tqFirst(i){let n=0,z=0;for(let k=Math.max(0,i-10);k<Math.min(TQ.length,i+11);k++)if(TQ[k][1]){n++;if(!TQ[k][2])z++}return z>n*.8}
+function tqOrder(i){const o=TQ[i][1];if(TQ[i][3]||!(i<22||tqFirst(i)))return o;
+ return o.map((v,k)=>[((i+1)*7919+(k+1)*104729)%1009,v]).sort((x,y)=>x[0]-y[0]).map(x=>x[1])}
+function tqHead(q){const m=q.match(/^((?:match|find the|choose an|подбери|синоним|антоним)[^:]{0,110}):\s*(.+)$/i);return m?[m[1],m[2]]:['',q]}
+function tqWhy(i){const r=TQP.res[i];if(!r)return'';const[,o,a]=TQ[i],ans=o?o[a]:a,why=(typeof TQW!=='undefined'&&TQW[i])||'',pic=TQPIC[ans];
+ return`<div class="tqw ${r.ok?'ok':'bad'}">${pic?`<span class="tqpic">${pic}</span>`:''}<b>${r.ok?'Верно.':'Ошибка. Правильно: '+esc(ans)+'.'}</b> ${why?esc(why):'<i>Объяснение ещё не написано.</i>'}</div>`}
+function tqItem(i){const[q,o,a]=TQ[i],t=tqHead(q)[1],r=TQP.res[i],no=TQNUM[i];
+ const body=o?tqOrder(i).map((v,k)=>`<button class="opt ${r?(v===o[a]?'ok':v===r.g?'bad':''):''}" ${r?'disabled':''} data-v="${esc(v)}" onclick="tqPick(${i},this.dataset.v)">${String.fromCharCode(65+k)}) ${esc(v)}</button>`).join('')
+  :`<div class="tqin"><input id="tqi${i}" autocomplete="off" autocapitalize="off" value="${r?esc(r.g):''}" ${r?'disabled':''} placeholder="впиши ответ"><button class="btn" ${r?'disabled':''} onclick="tqPick(${i},document.getElementById('tqi${i}').value)">Проверить</button></div>`;
+ return`<div class="card tqq" id="tq${i}"><div class="tqt">${no?`<b>${esc(no)}.</b> `:''}${esc(t)}</div><div class="tqo">${body}</div>${tqWhy(i)}</div>`}
+/* сопоставление — одно задание с парами, как в файле */
+function tqMatch(ids,title,no){const ans=[...new Set(ids.map(i=>TQ[i][1][TQ[i][2]]))].map((v,k)=>[((ids[0]+1)*7919+(k+1)*104729)%1009,v]).sort((x,y)=>x[0]-y[0]).map(x=>x[1]);
+ return`<div class="card tqq" id="tqm${ids[0]}" data-m="${ids.join()}" data-t="${esc(title)}" data-n="${esc(no||'')}"><div class="tqt">${no?`<b>${esc(no)}.</b> `:''}${esc(title)}</div>${ids.map(i=>{const r=TQP.res[i],t=tqHead(TQ[i][0])[1];
+  return`<div class="tqm" id="tq${i}"><div>${esc(t)}</div><select class="${r?(r.ok?'ok':'bad'):''}" ${r?'disabled':''} onchange="tqPick(${i},this.value)"><option value="">— выбери пару —</option>${ans.map(v=>`<option ${r&&r.g===v?'selected':''}>${esc(v)}</option>`).join('')}</select></div>${tqWhy(i)}`}).join('')}</div>`}
+/* страницы раздела: около 20 заданий, в порядке файла */
+const TQPG=TQDOC.map(sec=>{const pages=[];let cur=[],w=0;
+ sec.forEach(b=>{let parts=[b];
+  if(b[0]==='t'){parts=[];let c=[];b[1].split('\n').forEach(l=>{c.push(l);if(c.length>=40||(c.length>=18&&!l.trim())){parts.push(['t',c.join('\n')]);c=[]}});if(c.join('').trim())parts.push(['t',c.join('\n')])}
+  parts.forEach(x=>{const u=x[0]==='q'?1:x[0]==='m'?x[3].length/2:x[1].split('\n').length/4;
+   if(cur.length&&w+u>22&&cur.some(y=>y[0]!=='t')){pages.push(cur);cur=[];w=0}else if(cur.length&&w+u>30){pages.push(cur);cur=[];w=0}
+   cur.push(x);w+=u})});
+ if(cur.length)pages.push(cur);return pages});
+const tqIds=pg=>pg.flatMap(b=>b[0]==='q'?[b[1]]:b[0]==='m'?b[3]:[]);
+function tqPage(){const{ids,title,set}=TQP;let h=`<button class="btn g" onclick="TQP=null;vTests();$('#view').scrollTop=0">‹ К разделам</button><h2 style="margin:14px 0 12px">${esc(title)}</h2>`;
+ if(set){const[s,n]=set;TQPG[s][n].forEach(b=>{h+=b[0]==='t'?`<div class="card tqp">${esc(b[1].trim())}</div>`:b[0]==='q'?tqItem(b[1]):tqMatch(b[3],b[1],b[2])});
+  h+=`<div class="two">${n?`<button class="btn g" onclick="tqSet(${s},${n-1})">‹ Назад</button>`:''}${n+1<TQPG[s].length?`<button class="btn" onclick="tqSet(${s},${n+1})">Дальше ›</button>`:''}</div>`}
+ else{let last=null;ids.forEach(i=>{const psg=TQ[i][3],head=tqHead(TQ[i][0])[0],key=head+'|'+(psg||'');
+  if(key!==last){h+=(head?`<div class="sec">${esc(head)}</div>`:'')+(psg?`<div class="card tqp">${esc(psg)}</div>`:'');last=key}h+=tqItem(i)})}
+ $('#view').innerHTML=h}
+function tqPick(i,g){if(TQP.res[i])return;const[,o,a]=TQ[i];g=(g||'').trim();if(!g)return;
+ const norm=x=>x.toLowerCase().replace(/[’‘]/g,"'"),ok=o?g===o[a]:norm(g)===norm(a);
+ TQP.res[i]={g,ok};tqMark(i,ok);sfx(ok);const el=document.getElementById('tq'+i);
+ if(el.classList.contains('tqm')){const c=el.closest('.tqq');c.outerHTML=tqMatch(c.dataset.m.split(',').map(Number),c.dataset.t,c.dataset.n)}else el.outerHTML=tqItem(i)}
+function tqStart(ids,title,set){if(!set&&!ids.length){toast('Здесь пока пусто');return}
+ TQP={ids,title,set,res:{}};tqPage();$('#view').scrollTop=0}
+function tqSet(s,n){tqStart(tqIds(TQPG[s][n]),`Раздел ${s+1}, страница ${n+1} из ${TQPG[s].length}`,[s,n])}
 function tqRandom(){const fresh=TQ.map((_,i)=>i).filter(i=>(S.tq||{})[i]===undefined);
- tqStart(shuf(fresh.length?fresh:TQ.map((_,i)=>i)).slice(0,TQN))}
-function tqErrors(){tqStart(shuf(tqWrong()).slice(0,TQN))}
+ tqStart(shuf(fresh.length?fresh:TQ.map((_,i)=>i)).slice(0,TQN),'Случайные задания')}
+function tqErrors(){tqStart(shuf(tqWrong()).slice(0,TQN),'Мои ошибки')}
 
-/* кнопки наборов рисуются только когда раздел раскрыт — их несколько сотен */
+/* кнопки страниц рисуются только когда раздел раскрыт — их несколько сотен */
 const TQO=new Set();
-function tqGrid(s){const[a,b]=TQR[s],t=S.tq||{};let h='';
- for(let n=0;a+n*TQN<b;n++){const from=a+n*TQN,to=Math.min(b,from+TQN);let d=0,ok=0;
-  for(let i=from;i<to;i++)if(t[i]!==undefined){d++;ok+=t[i]}
-  const full=d===to-from;
-  h+=`<button class="pill ${full?'done':''}" onclick="tqSet(${s},${n})">${from-a+1}–${to-a}<small>${full?Math.round(ok/d*100)+'%':d?d+'/'+(to-from):'\u00a0'}</small></button>`}
- return h}
+function tqGrid(s){const t=S.tq||{};return TQPG[s].map((pg,n)=>{const ids=tqIds(pg);let d=0,ok=0;ids.forEach(i=>{if(t[i]!==undefined){d++;ok+=t[i]}});
+  const full=ids.length&&d===ids.length;
+  return`<button class="pill ${full?'done':''}" onclick="tqSet(${s},${n})">стр. ${n+1}<small>${full?Math.round(ok/d*100)+'%':d?d+'/'+ids.length:'\u00a0'}</small></button>`}).join('')}
 function tqToggle(el,s){if(el.open){TQO.add(s);const g=el.querySelector('.tqg');if(!g.innerHTML)g.innerHTML=tqGrid(s)}else TQO.delete(s)}
 
-function tqExtra(p){const P=15,x=TESTS.x,pages=Math.ceil(x.length/P);p=Math.max(0,Math.min(pages-1,p));
- openSheet(`<small>Без автопроверки, страница ${p+1} из ${pages}</small><h2 style="margin:4px 0 6px">Остальные задания из файла</h2>
- <p class="mut" style="font-size:15px;margin-top:0">Эти места файла нельзя проверить автоматически: сопоставления, порядок слов, вписывание, повреждённые вопросы. Реши письменно или вслух.</p>
- ${x.slice(p*P,(p+1)*P).map(([s,n,l])=>`<div class="card tqx"><small>Раздел ${s+1}${n?', № '+esc(n):''}</small>${l.map(t=>`<div>${esc(t)}</div>`).join('')}</div>`).join('')}
- <div class="two">${p?`<button class="btn g" onclick="tqExtra(${p-1})">‹ Назад</button>`:''}${p<pages-1?`<button class="btn g" onclick="tqExtra(${p+1})">Дальше ›</button>`:''}</div>`)}
-
-function vTests(){tqMigrate();const t=S.tq||{},done=tqDone(),err=tqWrong().length,ok=Object.values(t).filter(Boolean).length;
+function vTests(){tqMigrate();if(WDP){wdPage();return}if(TQP){tqPage();return}const t=S.tq||{},done=tqDone(),err=tqWrong().length,ok=Object.values(t).filter(Boolean).length;
  let h=`<header class="top"><div><div class="hello">Итоговые тесты</div><h1>Задания</h1></div><div class="stats"><div><b>${done}</b>из ${TQ.length}</div><div><b>${done?Math.round(ok/done*100):0}%</b>верно</div></div></header>
- <p class="mut" style="margin:-6px 0 14px;font-size:14px">Все задания из файла «5000 English tests». Ответов в файле не было — ключи составил ИИ, в них возможны ошибки.</p>
+ <p class="mut" style="margin:-6px 0 14px;font-size:14px">Весь файл «5000 English tests» по порядку. Ответов в файле не было — ключи составил ИИ, в них возможны ошибки.</p>
+ <button class="card rowcard" onclick="wdOpen()"><span class="num">600</span><div><b>Слова: 30 юнитов</b><small>картинки, упражнения и рассказы</small></div><span class="arr">›</span></button>
  <button class="card rowcard" onclick="tqRandom()"><span class="num">${TQN}</span><div><b>Случайные задания</b><small>из тех, что ещё не решал</small></div><span class="arr">›</span></button>
  ${err?`<button class="card rowcard" onclick="tqErrors()"><span class="num" style="color:var(--bad)">${err}</span><div><b>Мои ошибки</b><small>уйдут отсюда после верного ответа</small></div><span class="arr">›</span></button>`:''}
  <div class="sec">По порядку, как в файле</div>`;
  TQR.forEach(([a,b],s)=>{let d=0;for(let i=a;i<b;i++)if(t[i]!==undefined)d++;
   h+=`<details class="card tqs" ${TQO.has(s)?'open':''} ontoggle="tqToggle(this,${s})"><summary><b>Раздел ${s+1}</b><small>${d} из ${b-a}</small></summary><div class="tqg">${TQO.has(s)?tqGrid(s):''}</div></details>`});
- h+=`<button class="card rowcard" onclick="tqExtra(0)"><span class="num">${TESTS.x.length}</span><div><b>Остальное из файла</b><small>задания без автопроверки</small></div><span class="arr">›</span></button>`;
  $('#view').innerHTML=h}
