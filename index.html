@@ -253,6 +253,9 @@ input{width:100%;background:var(--card);border:1.5px solid var(--line);color:var
 .txt .acts{display:flex;gap:6px;flex:none}
 .pill{border:1.5px solid var(--line);background:var(--card);border-radius:10px;padding:7px 10px;font-size:13px;font-weight:650}
 .pill.done{border-color:var(--ok);color:var(--ok)}
+.tqs summary{display:flex;justify-content:space-between;align-items:center;cursor:pointer}.tqs summary small{color:var(--mut)}
+.tqg{display:grid;grid-template-columns:repeat(auto-fill,minmax(86px,1fr));gap:8px}.tqs[open] .tqg{margin-top:12px}.tqg .pill small{display:block;font-weight:400;color:var(--mut)}
+.tqx div{margin-top:4px;font-size:15px;overflow-wrap:anywhere}
 .txt.lock{opacity:.45}
 /* репетитор */
 .tutor{background:var(--card);border:1px solid var(--line);border-left:4px solid var(--mark);border-radius:12px;padding:14px 16px;font-size:17px;line-height:1.5}
@@ -336,6 +339,8 @@ select{width:100%;background:var(--card);border:1.5px solid var(--line);color:va
 <script src="video.js"></script>
 <script src="video_ex.js"></script>
 <script src="video_more.js"></script>
+<script src="tests_data.js"></script>
+<script src="tests.js"></script>
 <script>
 'use strict';
 /* ========== Состояние (хранится на телефоне) ========== */
@@ -675,6 +680,7 @@ function showEx(){if(L.q[L.i]&&L.q[L.i].k==='gate'){plGate();return next()}stopA
  let h=`<div class="kind ${e.retry?'re':''}">${e.retry?'Ещё раз':esc(e.kind||'')}</div><div class="title">${e.title}</div>`;
  if(e.ctx)h+=e.ctx.mode==='listen'?`<div class="ctx"><button class="ctxplay" id="ctxp"><i>▶</i><span>Прослушать текст «${esc(e.ctx.tx.t)}» ещё раз</span></button></div>`
   :`<details class="ctx"${L.text?' open':''}><summary>Текст «${esc(e.ctx.tx.t)}»</summary>${passageHTML(e.ctx.tx,'small')}</details>`;
+ if(e.pass)h+=`<div class="tutor">${esc(e.pass)}</div>`;
  if(e.listen)h+=`<div class="listen"><button class="say lbig" data-say="${esc(e.listen)}" aria-label="Слушать">▶</button><button class="say lslow" data-slow="1" data-say="${esc(e.listen)}" aria-label="Медленно">0.6×</button></div>`;
  if(e.big)h+=`<div class="prompt ${lc(e.big)}"><span>${esc(e.big)}</span>${e.say?`<button class="say" data-say="${esc(e.say)}" aria-label="Озвучить">🔊</button>`:''}</div>`;
  if(e.sent)h+=`<div class="sent${e.rd?' rd':''}">${esc(e.sent).replace('___','<span class="blank" id="blank">&nbsp;</span>').replace(/\[(.+?)\]/,'<span class="hl">$1</span>')}</div>`;
@@ -788,6 +794,7 @@ function check(){const e=L.q[L.i];if(L.st.checked)return;L.st.checked=true;
  if(e.k==='choice')$('#lb').querySelectorAll('.opt').forEach(b=>{const v=e.opts[+b.dataset.i];if(v===e.ans)b.classList.add('ok');else if(b.classList.contains('sel'))b.classList.add('bad')});
  if(e.k==='type')$('#ti').disabled=true;
  if(L.place){if(e.pt!==undefined)(L.pr[e.pt]=L.pr[e.pt]||[]).push(ok);if(e.bd!==undefined&&L_PL)plLog(e,ok,given===PL_IDK,L.pr)}
+ else if(e.tt!==undefined){if(!e.retry)tqMark(e.tt,ok)}
  else if(!e.retry&&!e.free){grade(e.key,ok)}
  if(!e.retry&&!e.free){L.done++;if(ok)L.ok++}
  if(e.free){if($('#know'))$('#know').remove();sfx(ok);if(e.sayAfter)speak(e.sayAfter);
@@ -870,18 +877,18 @@ $('#lx').onclick=()=>{if(!L||L.i>=L.q.length||confirm('Выйти из урок�
 const ICONS={ielts:'<path d="M12 4 2 9l10 5 10-5zM6 11.5V17c3.5 2.7 8.5 2.7 12 0v-5.5M22 9v6"/>',
  home:'<path d="M4 4h11a3 3 0 0 1 3 3v13H7a3 3 0 0 1-3-3z"/><path d="M4 17a3 3 0 0 1 3-3h11M8 8h6"/>',
  video:'<path d="M4 5h16a2 2 0 0 1 2 2v10a2 2 0 0 1-2 2H4a2 2 0 0 1-2-2V7a2 2 0 0 1 2-2zM10 9v6l5-3z"/>',
- texts:'<path d="M2 5h6a4 4 0 0 1 4 4v11a3 3 0 0 0-3-3H2zM22 5h-6a4 4 0 0 0-4 4v11a3 3 0 0 1 3-3h7z"/>',
+ tests:'<path d="M9 5h11M9 12h11M9 19h11M3 5l1 1 2-2M3 12l1 1 2-2M3 19l1 1 2-2"/>',
  review:'<path d="M20 12a8 8 0 1 1-2.34-5.66M20 4v5h-5"/>',
  dict:'<path d="M9 6h12M9 12h12M9 18h12M4 6h.01M4 12h.01M4 18h.01"/>',
  me:'<path d="M4 20V11M10 20V4M16 20v-6M21 20H3"/>'};
-const TABS=[['ielts','IELTS'],['home','Курс'],['video','Видео'],['texts','Тексты'],['review','Практика'],['dict','Словарь'],['me','Прогресс']];
+const TABS=[['ielts','IELTS'],['home','Курс'],['video','Видео'],['tests','Задания'],['review','Практика'],['dict','Словарь'],['me','Прогресс']];
 $('#tabs').className='glass';$('#tabs').innerHTML='<i id="tind"></i>'+TABS.map(t=>`<button data-t="${t[0]}"><svg viewBox="0 0 24 24">${ICONS[t[0]]}</svg><span>${t[1]}</span></button>`).join('');
 $('#tabs').onclick=e=>{const b=e.target.closest('button');if(b)go(b.dataset.t)};
 let tab='ielts';
 function go(t){const v=$('#view');if(t===tab){v.scrollTo({top:0,behavior:'smooth'});return}tab=t;v.classList.remove('in');render();v.scrollTop=0;void v.offsetWidth;v.classList.add('in')}
 /* стеклянная капсула переезжает под активную вкладку */
 function moveInd(){const b=$('#tabs button.on'),i=$('#tind');if(!b||!i)return;i.style.width=b.offsetWidth+'px';i.style.transform=`translateX(${b.offsetLeft}px)`}
-function render(){({ielts:vIelts,home:vHome,video:vVideo,texts:vTexts,review:vReview,dict:vDict,me:vMe})[tab]();document.querySelectorAll('#tabs button').forEach(b=>b.classList.toggle('on',b.dataset.t===tab));moveInd()}
+function render(){({ielts:vIelts,home:vHome,video:vVideo,tests:vTests,review:vReview,dict:vDict,me:vMe})[tab]();document.querySelectorAll('#tabs button').forEach(b=>b.classList.toggle('on',b.dataset.t===tab));moveInd()}
 addEventListener('resize',moveInd);
 function greet(){const h=new Date().getHours();return h<5?'Доброй ночи':h<12?'Доброе утро':h<18?'Добрый день':'Добрый вечер'}
 function nextStep(){for(const b of BLOCKS){
@@ -966,25 +973,6 @@ function showUnitWords(id){const u=UMAP[id];openSheet(`<small>Слова юни�
 function lvlOf(key){const e=S.srs[key];return !e?0:e.b>=3?2:1}
 function wordRow(w,del){return`<div class="wr" data-say="${esc(w.en)}"><span class="dot l${lvlOf(w.key)}"></span><div><b>${esc(w.en)}</b><small>${esc(w.ru)}</small></div>${del?`<button class="x" onclick="event.stopPropagation();delWord('${w.id}')" aria-label="Удалить">✕</button>`:'<span class="mut">🔊</span>'}</div>`}
 
-/* ---- Тексты ---- */
-function vTexts(){const list=UNITS.filter(u=>u.tx);
- const doneN=list.filter(u=>S.tx[u.id]&&(S.tx[u.id].read||S.tx[u.id].listen)).length;
- let h=`<header class="top"><div><div class="hello">Чтение и аудирование</div><h1>Тексты</h1></div><div class="stats"><div><b>${doneN}/${list.length}</b>разобрано</div></div></header>
- <p class="mut" style="margin:-6px 0 14px;font-size:15px">Слушай — текст скрыт, проверяешь понимание на слух. Читай — нажимаешь на предложение, слышишь его и видишь перевод. После текста — вопросы.</p>`;
- h+=`<div class="sec">Живое аудио: BBC Learning English</div><div class="toc">${LIVE.map(x=>`<a class="alink l-${x[2]}" href="${x[3]}" target="_blank" rel="noopener"><span class="lvt">${x[2]}</span><div><b>${esc(x[0])}</b><small>${esc(x[1])}</small></div><span class="mut">↗</span></a>`).join('')}</div>
- <p class="mut" style="font-size:14px;margin:8px 2px 0">Как слушать: первый раз без текста, второй — с текстом на сайте. Выпиши 3 новых слова через «＋ Слово» в Словаре — они попадут в повторение.</p>`;
- let lvl='';list.forEach(u=>{const d=S.tx[u.id]||{};
-  if(u.lvl!==lvl){if(lvl)h+='</div>';lvl=u.lvl;h+=`<div class="toc-h"><b>${lvl}</b><small>${LV[lvl]||''}</small></div><div class="toc">`}
-  h+=`<div class="txt"><div class="b"><b>${esc(u.tx.t)}</b><small>Юнит ${u.ui+1}: ${esc(u.t)}, ${u.tx.s.length} предложений</small></div>
-  <div class="acts"><button class="pill ${d.listen?'done':''}" onclick="startText('${u.id}','listen')">${d.listen?'✓ ':''}Слушать</button><button class="pill ${d.read?'done':''}" onclick="startText('${u.id}','read')">${d.read?'✓ ':''}Читать</button></div></div>`});
- $('#view').innerHTML=h+'</div><p style="text-align:center;margin-top:14px"><small>Тексты открываются вместе с юнитами курса</small></p>'}
-const LIVE=[['Real Easy English','короткие простые разговоры о жизни, медленная речь','A2','https://www.bbc.co.uk/learningenglish/english/features/real-easy-english'],
- ['English at Work','сериал про офис: звонки, встречи, письма — полезно для работы в IT','B1','https://www.bbc.co.uk/learningenglish/english/features/english-at-work'],
- ['6 Minute English','шестиминутные беседы на интересные темы, есть текст и слова','B1','https://www.bbc.co.uk/learningenglish/english/features/6-minute-english'],
- ['The English We Speak','разговорные выражения, которые носители говорят каждый день','B1','https://www.bbc.co.uk/learningenglish/english/features/the-english-we-speak'],
- ['Lingohack','новости простым английским с разбором слов','B1','https://www.bbc.co.uk/learningenglish/english/features/lingohack']];
-function startText(id,mode){const u=UMAP[id];startLesson({q:textSession(u.tx,mode),text:u.tx,mode,review:0})}
-
 function vReview(){const due=dueKeys(),keys=Object.keys(S.srs).filter(item),weak=keys.filter(k=>S.srs[k].b===0);
  const learned=keys.filter(k=>S.srs[k].b>=3).length;
  $('#view').innerHTML=`<header class="top"><div><div class="hello">Повторение, дрилл, разговор</div><h1>Практика</h1></div></header>
@@ -1058,7 +1046,7 @@ function saveBulk(){let n=0;$('#bulk').value.split('\n').forEach(l=>{const p=l.s
 function delWord(id){if(!confirm('Удалить слово?'))return;S.my=S.my.filter(w=>w.id!==id);delete S.srs['m|'+id];save();render()}
 
 const learnedN=()=>Object.keys(S.srs).filter(k=>/^[wmi]\|/.test(k)&&S.srs[k].b>=3&&item(k)).length;
-const txN=()=>Object.values(S.tx||{}).filter(x=>x.read||x.listen).length;
+const tqN=()=>Object.keys(S.tq||{}).length;
 const lvlDone=l=>UNITS.filter(u=>u.lvl===l).every(unitDone);
 const act=k=>(S.act&&S.act[k])||0;
 const ACH=[
@@ -1069,7 +1057,7 @@ const ACH=[
  ['⚡','100 XP','набрать 100 XP',()=>S.xp>=100],['💎','1000 XP','набрать 1000 XP',()=>S.xp>=1000],
  ['🎯','Цель','выполнить цель дня',()=>Object.values(S.days).some(x=>x>=S.goal)],
  ['📚','50 слов','выучить надолго',()=>learnedN()>=50],['🧠','200 слов','выучить надолго',()=>learnedN()>=200],
- ['📖','Читатель','разобрать 5 текстов',()=>txN()>=5],['🎧','Все тексты','разобрать все тексты',()=>txN()>=UNITS.filter(u=>u.tx).length],
+ ['📖','Сотня','решить 100 заданий',()=>tqN()>=100],['🏃','Марафон','решить 1000 заданий',()=>tqN()>=1000],
  ['🗣️','Собеседник','5 разговоров',()=>act('talk')>=5],['🎭','Актёр','5 диалогов',()=>act('dialog')>=5],
  ['🏋️','Дрилл','10 дриллов',()=>act('drill')>=10],['✍️','Свои слова','добавить 10 слов',()=>S.my.length>=10],
  ['🥉','A1','пройти уровень',()=>lvlDone('A1')],['🥈','A2','пройти уровень',()=>lvlDone('A2')],['🥇','B1','пройти уровень',()=>lvlDone('B1')],['🏅','B2','пройти уровень',()=>lvlDone('B2')],['👑','C1','пройти уровень',()=>lvlDone('C1')],
