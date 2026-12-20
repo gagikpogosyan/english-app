@@ -3,6 +3,10 @@
 const TQ=TESTS.s.flat();
 const TQR=TESTS.s.reduce((a,s)=>{const from=a.length?a[a.length-1][1]:0;a.push([from,from+s.length]);return a},[]);
 const TQN=20;
+/* часть повреждённых вопросов убрана из автопроверки — сдвигаем номера в прогрессе один раз */
+function tqMigrate(){if(S.tqv===2||!TESTS.gone)return;const G=new Set(TESTS.gone),t={};
+ Object.keys(S.tq||{}).forEach(k=>{const i=+k;if(!G.has(i))t[i-TESTS.gone.filter(g=>g<i).length]=S.tq[k]});
+ S.tq=t;S.tqv=2;save()}
 const tqDone=()=>Object.keys(S.tq||{}).length;
 const tqWrong=()=>Object.keys(S.tq||{}).filter(i=>!S.tq[i]&&TQ[i]).map(Number);
 function tqMark(i,ok){(S.tq=S.tq||{})[i]=ok?1:0;ok?S.ok++:S.no++;save()}
@@ -33,7 +37,7 @@ function tqExtra(p){const P=15,x=TESTS.x,pages=Math.ceil(x.length/P);p=Math.max(
  ${x.slice(p*P,(p+1)*P).map(([s,n,l])=>`<div class="card tqx"><small>Раздел ${s+1}${n?', № '+esc(n):''}</small>${l.map(t=>`<div>${esc(t)}</div>`).join('')}</div>`).join('')}
  <div class="two">${p?`<button class="btn g" onclick="tqExtra(${p-1})">‹ Назад</button>`:''}${p<pages-1?`<button class="btn g" onclick="tqExtra(${p+1})">Дальше ›</button>`:''}</div>`)}
 
-function vTests(){const t=S.tq||{},done=tqDone(),err=tqWrong().length,ok=Object.values(t).filter(Boolean).length;
+function vTests(){tqMigrate();const t=S.tq||{},done=tqDone(),err=tqWrong().length,ok=Object.values(t).filter(Boolean).length;
  let h=`<header class="top"><div><div class="hello">Итоговые тесты</div><h1>Задания</h1></div><div class="stats"><div><b>${done}</b>из ${TQ.length}</div><div><b>${done?Math.round(ok/done*100):0}%</b>верно</div></div></header>
  <p class="mut" style="margin:-6px 0 14px;font-size:14px">Все задания из файла «5000 English tests». Ответов в файле не было — ключи составил ИИ, в них возможны ошибки.</p>
  <button class="card rowcard" onclick="tqRandom()"><span class="num">${TQN}</span><div><b>Случайные задания</b><small>из тех, что ещё не решал</small></div><span class="arr">›</span></button>
