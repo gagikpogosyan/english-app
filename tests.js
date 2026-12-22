@@ -30,7 +30,7 @@ let TQA=null;
 function tqSay(i){if(TQA)TQA.pause();if(window.speechSynthesis)speechSynthesis.cancel();
  TQA=new Audio(`audio/tq/${i}.mp3`);TQA.play().catch(()=>toast('Запись не загрузилась'))}
 /* условие для заданий из одного слова: в случайной выборке заголовка из файла не видно */
-const TQHINT={};[[654,656,'Choose the synonyms:'],[1345,1345,'Choose the synonym:'],[1349,1349,'Choose the correct definition:'],[2289,2301,'Choose the correct plural form:']].forEach(([a,b,h])=>{for(let i=a;i<=b;i++)TQHINT[i]=h});
+const TQHINT={};[[654,656,'Choose the synonyms:'],[1345,1345,'Choose the synonym:'],[1349,1349,'Choose the correct definition:'],[2289,2301,'Choose the correct plural form:'],[141,174,'Choose the synonym of the word in CAPITALS:'],[5086,5104,'Choose the synonym of the word in CAPITALS:'],[5228,5237,'Which part of the car is it?'],[1333,1333,'What does the word “boot” mean here?'],[1334,1335,'Which word matches the definition?'],[1336,1336,'Choose the synonym:'],[1337,1337,'Change into the Present Perfect:'],[1338,1338,'Open the brackets:'],[4777,4777,'Open the brackets:']].forEach(([a,b,h])=>{for(let i=a;i<=b;i++)TQHINT[i]=h});
 function tqItem(i){const[q,o,a]=TQ[i],t=tqHead(q)[1].replace(/^the synonyms: /,''),r=TQP.res[i],no=TQNUM[i];
  const body=o?tqOrder(i).map((v,k)=>`<button class="opt ${r?(v===o[a]?'ok':v===r.g?'bad':''):''}" ${r?'disabled':''} data-v="${esc(v)}" onclick="tqPick(${i},this.dataset.v)">${String.fromCharCode(65+k)}) ${esc(v)}</button>`).join('')
   :`<div class="tqin"><input id="tqi${i}" autocomplete="off" autocapitalize="off" value="${r?esc(r.g):''}" ${r?'disabled':''} placeholder="впиши ответ"><button class="btn" ${r?'disabled':''} onclick="tqPick(${i},document.getElementById('tqi${i}').value)">Проверить</button></div>`;
@@ -48,7 +48,7 @@ const TQPG=TQDOC.map(sec=>{const pages=[];let cur=[],w=0;
    cur.push(x);w+=u})});
  if(cur.length)pages.push(cur);return pages});
 const tqIds=pg=>pg.flatMap(b=>b[0]==='q'?[b[1]]:b[0]==='m'?b[3]:[]);
-function tqPage(){const{ids,title,set}=TQP;let h=`<button class="btn g" onclick="TQP=null;vTests();$('#view').scrollTop=0">‹ К разделам</button><h2 style="margin:14px 0 4px">${esc(title)}</h2><p class="mut" style="margin:0 0 12px;font-size:14px">Нажми на вопрос — увидишь перевод</p>`;
+function tqPage(){const{ids,title,set}=TQP;let h=`<button class="btn g" onclick="TQP=null;vTests();$('#view').scrollTop=0">‹ К разделам</button><h2 style="margin:14px 0 4px">${esc(title)}</h2><p class="mut" style="margin:0 0 12px;font-size:14px">Нажми на вопрос со значком — увидишь перевод</p>`;
  if(set){const[s,n]=set;TQPG[s][n].forEach(b=>{h+=b[0]==='t'?`<div class="card tqp">${esc(b[1].trim())}</div>`:b[0]==='q'?tqItem(b[1]):b[0]==='x'?b[1].map(tqx).join(''):tqMatch(b[3],b[1],b[2])});
   h+=`<div class="tqsw" data-tqset><button ${s||n?'':'disabled'} onclick="tqGo(-1)">‹</button><span>свайп по экрану — листать страницы</span><button ${n+1<TQPG[s].length||s+1<TQPG.length?'':'disabled'} onclick="tqGo(1)">›</button></div>`}
  else{let last=null;ids.forEach(i=>{const psg=TQ[i][3],head=tqHead(TQ[i][0])[0],key=head+'|'+(psg||'');
