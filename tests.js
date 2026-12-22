@@ -25,11 +25,16 @@ function tqHead(q){const m=q.match(/^((?:match|find the|choose an|подбери
 function tqWhy(i){const r=TQP.res[i];if(!r)return'';const[,o,a]=TQ[i],ans=o?o[a]:a,why=(typeof TQW!=='undefined'&&TQW[i])||'',pic=TQPIC[ans];
  const q=TQ[i][0],gap=o&&q.split('___').length===2,full=gap?`<div class="tqfull">${esc(q).replace('___',()=>`<mark>${esc(ans)}</mark>`)} <button class="tqsay" onclick="tqSay(${i})" aria-label="Прослушать">🔊</button></div>`:'';
  return`<div class="tqw ${r.ok?'ok':'bad'}">${pic?`<span class="tqpic">${pic}</span>`:''}<b>${r.ok?'Верно.':'Ошибка. Правильно: '+esc(ans)+'.'}</b> ${full}<div class="tqex">${why?esc(why).replace(/^(Перевод|Почему|Запомни):/gm,'<b>$1:</b>'):'<i>Объяснение ещё не написано.</i>'}</div></div>`}
-function tqSay(i){const[q,o,a]=TQ[i];if(!window.speechSynthesis)return toast('Озвучка недоступна');speechSynthesis.cancel();const u=new SpeechSynthesisUtterance(q.replace('___',o[a]));u.lang='en-GB';u.rate=.9;speechSynthesis.speak(u)}
+/* один диктор: записи audio/tq/номер.mp3, голос устройства не используется */
+let TQA=null;
+function tqSay(i){if(TQA)TQA.pause();if(window.speechSynthesis)speechSynthesis.cancel();
+ TQA=new Audio(`audio/tq/${i}.mp3`);TQA.play().catch(()=>toast('Запись не загрузилась'))}
+/* условие для заданий из одного слова: в случайной выборке заголовка из файла не видно */
+const TQHINT={};[[654,656,'Choose the synonyms:'],[1345,1345,'Choose the synonym:'],[1349,1349,'Choose the correct definition:'],[2289,2301,'Choose the correct plural form:']].forEach(([a,b,h])=>{for(let i=a;i<=b;i++)TQHINT[i]=h});
 function tqItem(i){const[q,o,a]=TQ[i],t=tqHead(q)[1],r=TQP.res[i],no=TQNUM[i];
  const body=o?tqOrder(i).map((v,k)=>`<button class="opt ${r?(v===o[a]?'ok':v===r.g?'bad':''):''}" ${r?'disabled':''} data-v="${esc(v)}" onclick="tqPick(${i},this.dataset.v)">${String.fromCharCode(65+k)}) ${esc(v)}</button>`).join('')
   :`<div class="tqin"><input id="tqi${i}" autocomplete="off" autocapitalize="off" value="${r?esc(r.g):''}" ${r?'disabled':''} placeholder="впиши ответ"><button class="btn" ${r?'disabled':''} onclick="tqPick(${i},document.getElementById('tqi${i}').value)">Проверить</button></div>`;
- return`<div class="card tqq" id="tq${i}"><div class="tqt">${no?`<b>${esc(no)}.</b> `:''}${esc(t)}</div><div class="tqo">${body}</div>${tqWhy(i)}</div>`}
+ return`<div class="card tqq" id="tq${i}"><div class="tqt">${no?`<b>${esc(no)}.</b> `:''}${TQHINT[i]?`<small class="tqhint">${TQHINT[i]}</small>`:''}${esc(t)}</div><div class="tqo">${body}</div>${tqWhy(i)}</div>`}
 /* сопоставление — одно задание с парами, как в файле */
 function tqMatch(ids,title,no){const ans=[...new Set(ids.map(i=>TQ[i][1][TQ[i][2]]))].map((v,k)=>[((ids[0]+1)*7919+(k+1)*104729)%1009,v]).sort((x,y)=>x[0]-y[0]).map(x=>x[1]);
  return`<div class="card tqq" id="tqm${ids[0]}" data-m="${ids.join()}" data-t="${esc(title)}" data-n="${esc(no||'')}"><div class="tqt">${no?`<b>${esc(no)}.</b> `:''}${esc(title)}</div>${ids.map(i=>{const r=TQP.res[i],t=tqHead(TQ[i][0])[1];
@@ -38,24 +43,45 @@ function tqMatch(ids,title,no){const ans=[...new Set(ids.map(i=>TQ[i][1][TQ[i][2
 const TQPG=TQDOC.map(sec=>{const pages=[];let cur=[],w=0;
  sec.forEach(b=>{let parts=[b];
   if(b[0]==='t'){parts=[];let c=[];b[1].split('\n').forEach(l=>{c.push(l);if(c.length>=40||(c.length>=18&&!l.trim())){parts.push(['t',c.join('\n')]);c=[]}});if(c.join('').trim())parts.push(['t',c.join('\n')])}
-  parts.forEach(x=>{const u=x[0]==='q'?1:x[0]==='m'?x[3].length/2:x[1].split('\n').length/4;
+  parts.forEach(x=>{const u=x[0]==='x'?x[1].length*1.5:x[0]==='q'?1:x[0]==='m'?x[3].length/2:x[1].split('\n').length/4;
    if(cur.length&&w+u>22&&cur.some(y=>y[0]!=='t')){pages.push(cur);cur=[];w=0}else if(cur.length&&w+u>30){pages.push(cur);cur=[];w=0}
    cur.push(x);w+=u})});
  if(cur.length)pages.push(cur);return pages});
 const tqIds=pg=>pg.flatMap(b=>b[0]==='q'?[b[1]]:b[0]==='m'?b[3]:[]);
-function tqPage(){const{ids,title,set}=TQP;let h=`<button class="btn g" onclick="TQP=null;vTests();$('#view').scrollTop=0">‹ К разделам</button><h2 style="margin:14px 0 12px">${esc(title)}</h2>`;
- if(set){const[s,n]=set;TQPG[s][n].forEach(b=>{h+=b[0]==='t'?`<div class="card tqp">${esc(b[1].trim())}</div>`:b[0]==='q'?tqItem(b[1]):tqMatch(b[3],b[1],b[2])});
-  h+=`<div class="two">${n?`<button class="btn g" onclick="tqSet(${s},${n-1})">‹ Назад</button>`:''}${n+1<TQPG[s].length?`<button class="btn" onclick="tqSet(${s},${n+1})">Дальше ›</button>`:''}</div>`}
+function tqPage(){const{ids,title,set}=TQP;let h=`<button class="btn g" onclick="TQP=null;vTests();$('#view').scrollTop=0">‹ К разделам</button><h2 style="margin:14px 0 4px">${esc(title)}</h2><p class="mut" style="margin:0 0 12px;font-size:14px">Нажми на вопрос — увидишь перевод</p>`;
+ if(set){const[s,n]=set;TQPG[s][n].forEach(b=>{h+=b[0]==='t'?`<div class="card tqp">${esc(b[1].trim())}</div>`:b[0]==='q'?tqItem(b[1]):b[0]==='x'?b[1].map(tqx).join(''):tqMatch(b[3],b[1],b[2])});
+  h+=`<div class="tqsw" data-tqset><button ${s||n?'':'disabled'} onclick="tqGo(-1)">‹</button><span>свайп по экрану — листать страницы</span><button ${n+1<TQPG[s].length||s+1<TQPG.length?'':'disabled'} onclick="tqGo(1)">›</button></div>`}
  else{let last=null;ids.forEach(i=>{const psg=TQ[i][3],head=tqHead(TQ[i][0])[0],key=head+'|'+(psg||'');
-  if(key!==last){h+=(head?`<div class="sec">${esc(head)}</div>`:'')+(psg?`<div class="card tqp">${esc(psg)}</div>`:'');last=key}h+=tqItem(i)})}
+  if(key!==last){h+=(head?`<div class="sec">${esc(head)}</div>`:'')+(psg?`<div class="card tqp">${esc(psg)}</div>`:'');last=key}h+=tqItem(i)});
+  h+=`<div class="two" id="tqend"><button class="btn g" onclick="TQP=null;vTests();$('#view').scrollTop=0">‹ К разделам</button><button class="btn" onclick="tqReport()">Итог</button></div>`}
  $('#view').innerHTML=h}
 function tqPick(i,g){if(TQP.res[i])return;const[,o,a]=TQ[i];g=(g||'').trim();if(!g)return;
  const norm=x=>x.toLowerCase().replace(/[’‘]/g,"'"),ok=o?g===o[a]:norm(g)===norm(a);
  TQP.res[i]={g,ok};tqMark(i,ok);sfx(ok);const el=document.getElementById('tq'+i);
- if(el.classList.contains('tqm')){const c=el.closest('.tqq');c.outerHTML=tqMatch(c.dataset.m.split(',').map(Number),c.dataset.t,c.dataset.n)}else el.outerHTML=tqItem(i)}
+ if(el.classList.contains('tqm')){const c=el.closest('.tqq');c.outerHTML=tqMatch(c.dataset.m.split(',').map(Number),c.dataset.t,c.dataset.n)}else el.outerHTML=tqItem(i);
+ const p=TQP;if(!p.set&&Object.keys(p.res).length===p.ids.length)setTimeout(()=>{if(TQP===p&&document.getElementById('tqend'))tqReport()},900)}
 function tqStart(ids,title,set){if(!set&&!ids.length){toast('Здесь пока пусто');return}
- TQP={ids,title,set,res:{}};tqPage();$('#view').scrollTop=0}
+ TQP={ids,title,set,res:{}};TQXR={};tqPage();$('#view').scrollTop=0}
 function tqSet(s,n){tqStart(tqIds(TQPG[s][n]),`Раздел ${s+1}, страница ${n+1} из ${TQPG[s].length}`,[s,n])}
+/* итог после случайных заданий и «моих ошибок» — окно поверх вопросов */
+function tqReport(){if(!TQP||document.querySelector('.tqmod'))return;const n=TQP.ids.length,ok=Object.values(TQP.res).filter(r=>r.ok).length,bad=Object.keys(TQP.res).length-ok,done=ok+bad,err=TQP.title==='Мои ошибки'&&tqWrong().length;
+ const m=document.createElement('div');m.className='tqmod';
+ m.innerHTML=`<div class="card tqrep" role="dialog" aria-modal="true"><div class="tqpct">${done?Math.round(ok/done*100):0}%</div><p>${ok} верно · ${bad} с ошибкой${done<n?` · ${n-done} без ответа`:''}</p>
+ <button class="btn" data-a="more">${err?'Ещё из ошибок':'Ещё '+TQN}</button><button class="btn g" data-a="see">Посмотреть ответы</button><button class="btn g" data-a="out">К разделам</button></div>`;
+ m.onclick=e=>{const a=e.target===m?'see':e.target.dataset.a;if(!a)return;m.remove();
+  if(a==='more')err?tqErrors():tqRandom();else if(a==='out'){TQP=null;vTests();$('#view').scrollTop=0}};
+ document.body.appendChild(m)}
+/* листание страниц свайпом; после последней страницы раздела — следующий раздел */
+function tqGo(d){if(!TQP||!TQP.set)return;let[s,n]=TQP.set;n+=d;
+ if(n<0){if(!s)return;s--;n=TQPG[s].length-1}else if(n>=TQPG[s].length){if(s+1>=TQPG.length)return;s++;n=0}
+ tqSet(s,n);const v=$('#view');v.classList.remove('tql','tqr');void v.offsetWidth;v.classList.add(d>0?'tqr':'tql')}
+let TQSW=null;
+document.addEventListener('touchstart',e=>{const t=e.touches[0];
+ TQSW=e.touches.length===1&&document.querySelector('#view [data-tqset]')&&e.target.closest('#view')&&!e.target.closest('input,textarea,select')?{x:t.clientX,y:t.clientY,at:Date.now()}:null},{passive:true});
+document.addEventListener('touchend',e=>{if(!TQSW)return;const t=e.changedTouches[0],dx=t.clientX-TQSW.x,dy=t.clientY-TQSW.y,ms=Date.now()-TQSW.at;TQSW=null;
+ if(ms<700&&Math.abs(dx)>70&&Math.abs(dx)>2*Math.abs(dy))tqGo(dx<0?1:-1)},{passive:true});
+document.addEventListener('touchcancel',()=>TQSW=null,{passive:true});
+document.addEventListener('keydown',e=>{if((e.key==='ArrowLeft'||e.key==='ArrowRight')&&document.querySelector('#view [data-tqset]')&&!/INPUT|TEXTAREA|SELECT/.test(e.target.tagName))tqGo(e.key==='ArrowLeft'?-1:1)});
 function tqRandom(){const fresh=TQ.map((_,i)=>i).filter(i=>(S.tq||{})[i]===undefined);
  tqStart(shuf(fresh.length?fresh:TQ.map((_,i)=>i)).slice(0,TQN),'Случайные задания')}
 function tqErrors(){tqStart(shuf(tqWrong()).slice(0,TQN),'Мои ошибки')}
