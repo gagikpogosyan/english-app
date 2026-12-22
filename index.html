@@ -457,8 +457,12 @@ function utt(t,slow){const u=new SpeechSynthesisUtterance(t);u.lang=VOICE?VOICE.
 const LV={A1:'начальный уровень',A2:'элементарный уровень',B1:'средний уровень',B2:'выше среднего',C1:'продвинутый уровень'};
 function applyTheme(){document.documentElement.dataset.theme=S.theme||'auto'}
 applyTheme();
-function speak(t,slow){PT++;try{speechSynthesis.cancel();speechSynthesis.speak(utt(t,slow))}catch(e){}}
-function stopAll(){PT++;try{speechSynthesis.cancel()}catch(e){}}
+/* записи диктора для заданий на слух из теста на уровень: текст → audio/pl/номер.mp3; без записи — голос устройства */
+const RECS={};PL_LV.forEach((L,i)=>PL_Q[i].l.forEach((x,n)=>RECS[x[0]]=`audio/pl/${i}l${n}.mp3`));
+const RECA=new Audio();
+function speak(t,slow){stopAll();const tok=PT,dev=()=>{if(tok===PT)try{speechSynthesis.speak(utt(t,slow))}catch(e){}};if(!RECS[t])return dev();
+ RECA.src=RECS[t];RECA.defaultPlaybackRate=RECA.playbackRate=(slow?.7:1)*(S.rate||1);RECA.play().catch(e=>{if(e.name!=='NotAllowedError'&&e.name!=='AbortError')dev()})}
+function stopAll(){PT++;RECA.pause();try{speechSynthesis.cancel()}catch(e){}}
 /* читает предложения подряд, вызывает onStep(i) и onDone() */
 function playSeq(sents,from,slow,onStep,onDone){stopAll();const tok=PT;
  const run=i=>{if(tok!==PT)return;if(i>=sents.length){onDone&&onDone();return}onStep&&onStep(i);
