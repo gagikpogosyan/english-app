@@ -31,7 +31,7 @@ function tqSay(i){if(TQA)TQA.pause();if(window.speechSynthesis)speechSynthesis.c
  TQA=new Audio(`audio/tq/${i}.mp3`);TQA.play().catch(()=>toast('Запись не загрузилась'))}
 /* условие для заданий из одного слова: в случайной выборке заголовка из файла не видно */
 const TQHINT={};[[654,656,'Choose the synonyms:'],[1345,1345,'Choose the synonym:'],[1349,1349,'Choose the correct definition:'],[2289,2301,'Choose the correct plural form:']].forEach(([a,b,h])=>{for(let i=a;i<=b;i++)TQHINT[i]=h});
-function tqItem(i){const[q,o,a]=TQ[i],t=tqHead(q)[1],r=TQP.res[i],no=TQNUM[i];
+function tqItem(i){const[q,o,a]=TQ[i],t=tqHead(q)[1].replace(/^the synonyms: /,''),r=TQP.res[i],no=TQNUM[i];
  const body=o?tqOrder(i).map((v,k)=>`<button class="opt ${r?(v===o[a]?'ok':v===r.g?'bad':''):''}" ${r?'disabled':''} data-v="${esc(v)}" onclick="tqPick(${i},this.dataset.v)">${String.fromCharCode(65+k)}) ${esc(v)}</button>`).join('')
   :`<div class="tqin"><input id="tqi${i}" autocomplete="off" autocapitalize="off" value="${r?esc(r.g):''}" ${r?'disabled':''} placeholder="впиши ответ"><button class="btn" ${r?'disabled':''} onclick="tqPick(${i},document.getElementById('tqi${i}').value)">Проверить</button></div>`;
  return`<div class="card tqq" id="tq${i}"><div class="tqt">${no?`<b>${esc(no)}.</b> `:''}${TQHINT[i]?`<small class="tqhint">${TQHINT[i]}</small>`:''}${esc(t)}</div><div class="tqo">${body}</div>${tqWhy(i)}</div>`}

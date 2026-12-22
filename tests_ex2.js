@@ -817,7 +817,11 @@ for(const line of TQX2.split('\n')){
 }
 TQX_MAP=Object.assign(TQX_MAP,out);
 /* замена блоков: все номера блоков берутся из исходного файла, поэтому за один проход */
-TQDOC.forEach((sec,s)=>{TQDOC[s]=sec.flatMap((b,i)=>{const list=TQX_MAP[s+':'+i];
+/* эти вопросы есть в базе, но в файле были сплошным текстом или потерялись — ставим на их места */
+const BACK={'2:193':[['q',3546,'3322'],['q',3547,'3323']],'4:232':[['q',4537,'4231']]},AFTER={654:[655,656],4796:[4797,4798]};
+Object.keys(BACK).forEach(b=>{(TQX_MAP[b]||[]).forEach(x=>{if(!x.t)delete TQX[x]});delete TQX_MAP[b]});
+TQDOC.forEach((sec,s)=>{TQDOC[s]=sec.flatMap((b,i)=>{if(BACK[s+':'+i])return BACK[s+':'+i];if(b[0]==='q'&&AFTER[b[1]])return[b,...AFTER[b[1]].map(n=>['q',n,''])];
+ const list=TQX_MAP[s+':'+i];
  if(!list){const t=b[0]==='t'?b[1].replace(/\s+/g,' ').trim():'';return t&&t.length<60&&!/^"?(Section|Choose|How to|Life on|Find the|Automobile|Complete)/.test(t)?[]:[b]}
  const res=[];let run=[];const flush=()=>{for(let j=0;j<run.length;j+=10)res.push(['x',run.slice(j,j+10)]);run=[]};
  list.forEach(x=>{if(x.t){flush();res.push(['t',x.t])}else run.push(x)});flush();return res})});
