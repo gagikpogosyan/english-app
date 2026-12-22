@@ -7,14 +7,9 @@ const TQN=20;
 function tqMigrate(){if(S.tqv===2||!TESTS.gone)return;const G=new Set(TESTS.gone),t={};
  Object.keys(S.tq||{}).forEach(k=>{const i=+k;if(!G.has(i))t[i-TESTS.gone.filter(g=>g<i).length]=S.tq[k]});
  S.tq=t;S.tqv=2;save()}
-/* пункт «Имиль»: те же тесты, но свой прогресс (S.tqImil), общая статистика не трогается */
-let TQWHO='';
-const tqKey=()=>TQWHO?'tqImil':'tq';
-const tqS=()=>S[tqKey()]||{};
-function tqWho(w){TQWHO=w;TQP=null;TQO.clear();vTests();$('#view').scrollTop=0}
-const tqDone=()=>Object.keys(tqS()).length;
-const tqWrong=()=>Object.keys(tqS()).filter(i=>!tqS()[i]&&TQ[i]).map(Number);
-function tqMark(i,ok){(S[tqKey()]=S[tqKey()]||{})[i]=ok?1:0;if(!TQWHO)ok?S.ok++:S.no++;save()}
+const tqDone=()=>Object.keys(S.tq||{}).length;
+const tqWrong=()=>Object.keys(S.tq||{}).filter(i=>!S.tq[i]&&TQ[i]).map(Number);
+function tqMark(i,ok){(S.tq=S.tq||{})[i]=ok?1:0;ok?S.ok++:S.no++;save()}
 
 /* страница заданий: список, как в файле — номер, варианты A) B) C), объяснение под ответом */
 let TQP=null;
@@ -59,25 +54,24 @@ function tqPick(i,g){if(TQP.res[i])return;const[,o,a]=TQ[i];g=(g||'').trim();if(
 function tqStart(ids,title,set){if(!set&&!ids.length){toast('Здесь пока пусто');return}
  TQP={ids,title,set,res:{}};tqPage();$('#view').scrollTop=0}
 function tqSet(s,n){tqStart(tqIds(TQPG[s][n]),`Раздел ${s+1}, страница ${n+1} из ${TQPG[s].length}`,[s,n])}
-function tqRandom(){const fresh=TQ.map((_,i)=>i).filter(i=>tqS()[i]===undefined);
+function tqRandom(){const fresh=TQ.map((_,i)=>i).filter(i=>(S.tq||{})[i]===undefined);
  tqStart(shuf(fresh.length?fresh:TQ.map((_,i)=>i)).slice(0,TQN),'Случайные задания')}
 function tqErrors(){tqStart(shuf(tqWrong()).slice(0,TQN),'Мои ошибки')}
 
 /* кнопки страниц рисуются только когда раздел раскрыт — их несколько сотен */
 const TQO=new Set();
-function tqGrid(s){const t=tqS();return TQPG[s].map((pg,n)=>{const ids=tqIds(pg);let d=0,ok=0;ids.forEach(i=>{if(t[i]!==undefined){d++;ok+=t[i]}});
+function tqGrid(s){const t=S.tq||{};return TQPG[s].map((pg,n)=>{const ids=tqIds(pg);let d=0,ok=0;ids.forEach(i=>{if(t[i]!==undefined){d++;ok+=t[i]}});
   const full=ids.length&&d===ids.length;
   return`<button class="pill ${full?'done':''}" onclick="tqSet(${s},${n})">стр. ${n+1}<small>${full?Math.round(ok/d*100)+'%':d?d+'/'+ids.length:'\u00a0'}</small></button>`}).join('')}
 function tqToggle(el,s){if(el.open){TQO.add(s);const g=el.querySelector('.tqg');if(!g.innerHTML)g.innerHTML=tqGrid(s)}else TQO.delete(s)}
 
-function vTests(){tqMigrate();if(WDP){wdPage();return}if(TQP){tqPage();return}const t=tqS(),done=tqDone(),err=tqWrong().length,ok=Object.values(t).filter(Boolean).length;
- let h=`${TQWHO?`<button class="btn g" onclick="tqWho('')">‹ Задания</button>`:''}<header class="top"><div><div class="hello">Итоговые тесты</div><h1>${TQWHO?'5272 English test':'Задания'}</h1></div><div class="stats"><div><b>${done}</b>из ${TQ.length}</div><div><b>${done?Math.round(ok/done*100):0}%</b>верно</div></div></header>
+function vTests(){tqMigrate();if(WDP){wdPage();return}if(TQP){tqPage();return}const t=S.tq||{},done=tqDone(),err=tqWrong().length,ok=Object.values(t).filter(Boolean).length;
+ let h=`<header class="top"><div><div class="hello">Итоговые тесты</div><h1>Задания</h1></div><div class="stats"><div><b>${done}</b>из ${TQ.length}</div><div><b>${done?Math.round(ok/done*100):0}%</b>верно</div></div></header>
  <p class="mut" style="margin:-6px 0 14px;font-size:14px">Весь файл «5000 English tests» по порядку. Ответов в файле не было — ключи составил ИИ, в них возможны ошибки.</p>
- ${TQWHO?'':`<button class="card rowcard" onclick="wdOpen()"><span class="num">600</span><div><b>Слова: 30 юнитов</b><small>картинки, упражнения и рассказы</small></div><span class="arr">›</span></button>`}
+ <button class="card rowcard" onclick="wdOpen()"><span class="num">600</span><div><b>Слова: 30 юнитов</b><small>картинки, упражнения и рассказы</small></div><span class="arr">›</span></button>
  <button class="card rowcard" onclick="tqRandom()"><span class="num">${TQN}</span><div><b>Случайные задания</b><small>из тех, что ещё не решал</small></div><span class="arr">›</span></button>
  ${err?`<button class="card rowcard" onclick="tqErrors()"><span class="num" style="color:var(--bad)">${err}</span><div><b>Мои ошибки</b><small>уйдут отсюда после верного ответа</small></div><span class="arr">›</span></button>`:''}
  <div class="sec">По порядку, как в файле</div>`;
  TQR.forEach(([a,b],s)=>{let d=0;for(let i=a;i<b;i++)if(t[i]!==undefined)d++;
   h+=`<details class="card tqs" ${TQO.has(s)?'open':''} ontoggle="tqToggle(this,${s})"><summary><b>Раздел ${s+1}</b><small>${d} из ${b-a}</small></summary><div class="tqg">${TQO.has(s)?tqGrid(s):''}</div></details>`});
- if(!TQWHO)h+=`<button class="card rowcard" onclick="tqWho('imil')"><span class="num">${TQ.length}</span><div><b>5272 English test</b><small>тесты из файла, отдельный прогресс</small></div><span class="arr">›</span></button>`;
  $('#view').innerHTML=h}
