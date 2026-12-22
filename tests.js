@@ -23,7 +23,9 @@ function tqOrder(i){const o=TQ[i][1];if(TQ[i][3]||!(i<22||tqFirst(i)))return o;
  return o.map((v,k)=>[((i+1)*7919+(k+1)*104729)%1009,v]).sort((x,y)=>x[0]-y[0]).map(x=>x[1])}
 function tqHead(q){const m=q.match(/^((?:match|find the|choose an|подбери|синоним|антоним)[^:]{0,110}):\s*(.+)$/i);return m?[m[1],m[2]]:['',q]}
 function tqWhy(i){const r=TQP.res[i];if(!r)return'';const[,o,a]=TQ[i],ans=o?o[a]:a,why=(typeof TQW!=='undefined'&&TQW[i])||'',pic=TQPIC[ans];
- return`<div class="tqw ${r.ok?'ok':'bad'}">${pic?`<span class="tqpic">${pic}</span>`:''}<b>${r.ok?'Верно.':'Ошибка. Правильно: '+esc(ans)+'.'}</b> ${why?esc(why):'<i>Объяснение ещё не написано.</i>'}</div>`}
+ const q=TQ[i][0],gap=o&&q.split('___').length===2,full=gap?`<div class="tqfull">${esc(q).replace('___',()=>`<mark>${esc(ans)}</mark>`)} <button class="tqsay" onclick="tqSay(${i})" aria-label="Прослушать">🔊</button></div>`:'';
+ return`<div class="tqw ${r.ok?'ok':'bad'}">${pic?`<span class="tqpic">${pic}</span>`:''}<b>${r.ok?'Верно.':'Ошибка. Правильно: '+esc(ans)+'.'}</b> ${full}<div class="tqex">${why?esc(why).replace(/^(Перевод|Почему|Запомни):/gm,'<b>$1:</b>'):'<i>Объяснение ещё не написано.</i>'}</div></div>`}
+function tqSay(i){const[q,o,a]=TQ[i];if(!window.speechSynthesis)return toast('Озвучка недоступна');speechSynthesis.cancel();const u=new SpeechSynthesisUtterance(q.replace('___',o[a]));u.lang='en-GB';u.rate=.9;speechSynthesis.speak(u)}
 function tqItem(i){const[q,o,a]=TQ[i],t=tqHead(q)[1],r=TQP.res[i],no=TQNUM[i];
  const body=o?tqOrder(i).map((v,k)=>`<button class="opt ${r?(v===o[a]?'ok':v===r.g?'bad':''):''}" ${r?'disabled':''} data-v="${esc(v)}" onclick="tqPick(${i},this.dataset.v)">${String.fromCharCode(65+k)}) ${esc(v)}</button>`).join('')
   :`<div class="tqin"><input id="tqi${i}" autocomplete="off" autocapitalize="off" value="${r?esc(r.g):''}" ${r?'disabled':''} placeholder="впиши ответ"><button class="btn" ${r?'disabled':''} onclick="tqPick(${i},document.getElementById('tqi${i}').value)">Проверить</button></div>`;
