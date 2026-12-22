@@ -71,7 +71,7 @@ function tqGrid(s){const t=tqS();return TQPG[s].map((pg,n)=>{const ids=tqIds(pg)
 function tqToggle(el,s){if(el.open){TQO.add(s);const g=el.querySelector('.tqg');if(!g.innerHTML)g.innerHTML=tqGrid(s)}else TQO.delete(s)}
 
 function vTests(){tqMigrate();if(WDP){wdPage();return}if(TQP){tqPage();return}const t=tqS(),done=tqDone(),err=tqWrong().length,ok=Object.values(t).filter(Boolean).length;
- let h=`${TQWHO?`<button class="btn g" onclick="tqWho('')">‹ Задания</button>`:''}<header class="top"><div><div class="hello">Итоговые тесты</div><h1>${TQWHO?'Имиль':'Задания'}</h1></div><div class="stats"><div><b>${done}</b>из ${TQ.length}</div><div><b>${done?Math.round(ok/done*100):0}%</b>верно</div></div></header>
+ let h=`${TQWHO?`<button class="btn g" onclick="tqWho('')">‹ Задания</button>`:''}<header class="top"><div><div class="hello">Итоговые тесты</div><h1>${TQWHO?'5272 English test':'Задания'}</h1></div><div class="stats"><div><b>${done}</b>из ${TQ.length}</div><div><b>${done?Math.round(ok/done*100):0}%</b>верно</div></div></header>
  <p class="mut" style="margin:-6px 0 14px;font-size:14px">Весь файл «5000 English tests» по порядку. Ответов в файле не было — ключи составил ИИ, в них возможны ошибки.</p>
  ${TQWHO?'':`<button class="card rowcard" onclick="wdOpen()"><span class="num">600</span><div><b>Слова: 30 юнитов</b><small>картинки, упражнения и рассказы</small></div><span class="arr">›</span></button>`}
  <button class="card rowcard" onclick="tqRandom()"><span class="num">${TQN}</span><div><b>Случайные задания</b><small>из тех, что ещё не решал</small></div><span class="arr">›</span></button>
@@ -79,5 +79,5 @@ function vTests(){tqMigrate();if(WDP){wdPage();return}if(TQP){tqPage();return}co
  <div class="sec">По порядку, как в файле</div>`;
  TQR.forEach(([a,b],s)=>{let d=0;for(let i=a;i<b;i++)if(t[i]!==undefined)d++;
   h+=`<details class="card tqs" ${TQO.has(s)?'open':''} ontoggle="tqToggle(this,${s})"><summary><b>Раздел ${s+1}</b><small>${d} из ${b-a}</small></summary><div class="tqg">${TQO.has(s)?tqGrid(s):''}</div></details>`});
- if(!TQWHO)h+=`<button class="card rowcard" onclick="tqWho('imil')"><span class="num">${TQ.length}</span><div><b>Имиль</b><small>тесты из файла, отдельный прогресс</small></div><span class="arr">›</span></button>`;
+ if(!TQWHO)h+=`<button class="card rowcard" onclick="tqWho('imil')"><span class="num">${TQ.length}</span><div><b>5272 English test</b><small>тесты из файла, отдельный прогресс</small></div><span class="arr">›</span></button>`;
  $('#view').innerHTML=h}
