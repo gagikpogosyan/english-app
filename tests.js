@@ -28,7 +28,7 @@ function tqWhy(i){const r=TQP.res[i];if(!r)return'';const[,o,a]=TQ[i],ans=o?o[a]
 /* один диктор: записи audio/tq/номер.mp3, голос устройства не используется */
 let TQA=null;
 function tqSay(i){stopAll();
- TQA=new Audio(`audio/tq/${i}.mp3`);TQA.play().catch(()=>toast('Запись не загрузилась'))}
+ TQA=new Audio(`audio/tq/${i}.mp3`);TQA.play().catch(e=>{if(e.name!=='AbortError')toast('Запись не загрузилась, нажми ещё раз')})}
 /* условие для заданий из одного слова: в случайной выборке заголовка из файла не видно */
 const TQHINT={};[[654,656,'Choose the synonyms:'],[1345,1345,'Choose the synonym:'],[1349,1349,'Choose the correct definition:'],[2289,2301,'Choose the correct plural form:'],[141,174,'Choose the synonym of the word in CAPITALS:'],[5086,5104,'Choose the synonym of the word in CAPITALS:'],[5228,5237,'Which part of the car is it?'],[1333,1333,'What does the word “boot” mean here?'],[1334,1335,'Which word matches the definition?'],[1336,1336,'Choose the synonym:'],[1337,1337,'Change into the Present Perfect:'],[1338,1338,'Open the brackets:'],[4777,4777,'Open the brackets:']].forEach(([a,b,h])=>{for(let i=a;i<=b;i++)TQHINT[i]=h});
 function tqItem(i){const[q,o,a]=TQ[i],t=tqHead(q)[1].replace(/^the synonyms: /,''),r=TQP.res[i],no=TQNUM[i];
