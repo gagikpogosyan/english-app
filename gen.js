@@ -5,7 +5,7 @@
 const GENV=[['work','in an office'],['play','football'],['watch','TV'],['live','in a big city'],['cook','dinner'],['study','English'],['like','coffee'],['want','a new phone'],['visit','my parents'],['clean','the kitchen'],['call','my friend'],['help','my brother'],['listen','to music'],['walk','to work'],['finish','work at six'],['use','a laptop'],['wash','the car'],['open','the window'],
  ['go','to the gym'],['eat','breakfast'],['drink','tea'],['buy','bread'],['see','a film'],['make','a cake'],['take','a taxi'],['read','a book'],['write','an email'],['drive','to work'],['meet','my friends'],['have','lunch'],['do','homework'],['come','home late'],['speak','English'],['swim','in the sea'],['run','in the park'],['send','a message'],['forget','my password']];
 const GENS=[['I',1],['You',2],['He',3],['She',3],['We',2],['They',2],['My brother',3],['Anna',3],['My friends',2],['Our boss',3]];
-const GDOUBLE=['swim','run','get','sit','shop','stop','plan'];
+const GDOUBLE=['swim','run','get','sit','shop','stop','plan','forget'];
 const gIrr=v=>typeof IRR!=='undefined'&&IRR.find(x=>x.v1===v);
 const gFirst=s=>s.split(/\s*\/\s*/)[0];
 const gPast=v=>{const r=gIrr(v);if(r)return gFirst(r.v2);if(/e$/.test(v))return v+'d';if(/[^aeiou]y$/.test(v))return v.slice(0,-1)+'ied';return v+'ed'};
@@ -19,7 +19,7 @@ const gLow=s=>s==='I'?s:/^(He|She|We|You|They|My|Our)\b/.test(s)?s[0].toLowerCas
 const gPick=a=>a[Math.random()*a.length|0];
 const gAns=(s,aux,rest)=>`${aux} ${rest}`;
 const gSub=f=>{const[s,p]=gPick(GENS);return f(s,p)};
-const gVerb=()=>gPick(GENV);
+const gVerb=()=>gPick(GENV);const gVerbC=()=>gPick(GENV.filter(x=>!['like','want','finish','forget'].includes(x[0]))); // для Continuous: без глаголов состояния
 const gItem=(q,a,d)=>({q,a,d:[...new Set(d.filter(x=>x&&x!==a.split(' || ')[0]))].slice(0,3)});
 const GCOMP=[['big'],['small'],['cheap'],['old'],['fast'],['tall'],['happy'],['easy'],['busy'],['hot'],['expensive'],['interesting'],['beautiful'],['popular'],['good','better','best'],['bad','worse','worst']];
 const GLONG=['expensive','interesting','beautiful','popular'];
@@ -35,7 +35,7 @@ const GEN={
   if(r<.8)return gItem(`${s} ___ (not ${v}) ${o}.`,`doesn't ${v} || does not ${v}`,[`don't ${v}`,`doesn't ${g3(v)}`,`isn't ${v}`]);
   return gItem(`___ ${gLow(s)} ${v} ${o}?`,'Does',['Do','Is','Are'])},
  u10:()=>{const[v,o]=gVerb();return gSub(s=>gItem(`${s} ___ (can / ${v}) ${o}.`,`can ${v}`,[`can ${g3(v)}`,`can to ${v}`,`cans ${v}`]))},
- u11:()=>{const[v,o]=gVerb();return gSub((s,p)=>gItem(`${s} ___ (${v}) ${o} now.`,gAns(s,gBe(p),gIng(v)),[gIng(v),`${gBe(p)} ${v}`,g3(v)]))},
+ u11:()=>{const[v,o]=gVerbC();return gSub((s,p)=>gItem(`${s} ___ (${v}) ${o} now.`,gAns(s,gBe(p),gIng(v)),[gIng(v),`${gBe(p)} ${v}`,g3(v)]))},
  u12:()=>gSub((s,p)=>gItem(`${s} ___ ${gPick(['at home','tired','at work','in London','late','happy','ill'])} yesterday.`,gWas(p),['was','were','is','are'])),
  u13:()=>{const[v,o]=gVerb(),r=Math.random();return gSub((s,p)=>r<.55?gItem(`${s} ___ (${v}) ${o} yesterday.`,gPast(v),[v,g3(v),'did '+v]):r<.85?gItem(`${s} ___ (not ${v}) ${o} last week.`,`didn't ${v} || did not ${v}`,[`didn't ${gPast(v)}`,`don't ${v}`,`wasn't ${v}`]):gItem(`___ ${gLow(s)} ${v} ${o} yesterday?`,'Did',['Do','Was','Does']))},
  u14:()=>{const[v,o]=gVerb();return gSub((s,p)=>Math.random()<.6?gItem(`${s} ___ (${v}) ${o} tomorrow. (going to)`,gAns(s,gBe(p),`going to ${v}`),[`going to ${v}`,`${gBe(p)} go to ${v}`,`will to ${v}`]):gItem(`I think ${gLow(s)} ___ (${v}) ${o} next year. (will)`,`will ${v}`,[`will ${g3(v)}`,`will to ${v}`,`${gBe(p)} ${v}`]))},
@@ -43,7 +43,7 @@ const GEN={
   if(Math.random()<.6)return gItem(`${x} is ___ (${a}) than ${y}.`,gComp(a),[a,GLONG.includes(a)?a+'er':'more '+a,gSup(a)]);
   return gItem(`It is ___ (${a}) ${gPick(['hotel','restaurant','park','shop'])} in our town.`,gSup(a),[gComp(a),'the '+a,'the more '+a])},
  u16:()=>{const[v,o]=gVerb();return gSub((s,p)=>Math.random()<.6?gItem(`${s} ___ (${v}) ${o} many times.`,gAns(s,gHave(p),gV3(v)),[`${gHave(p)} ${v}`,gPast(v),`${gBe(p)} ${gV3(v)}`]):gItem(`___ you ever ${gV3(v)} ${o}?`,'Have',['Did','Do','Has']))},
- u17:()=>{const[v,o]=gVerb();return gSub((s,p)=>gItem(`At 8 pm yesterday ${gLow(s)} ___ (${v}) ${o}.`,`${gWas(p)} ${gIng(v)}`,[gPast(v),`${gWas(p)} ${v}`,`${gBe(p)} ${gIng(v)}`]))},
+ u17:()=>{const[v,o]=gVerbC();return gSub((s,p)=>gItem(`At 8 pm yesterday ${gLow(s)} ___ (${v}) ${o}.`,`${gWas(p)} ${gIng(v)}`,[gPast(v),`${gWas(p)} ${v}`,`${gBe(p)} ${gIng(v)}`]))},
  u18:()=>{const f=Math.random()<.5,t=f?gPick(['three years','two months','a long time','ten minutes','a week']):gPick(['2019','Monday','last summer','January','I was a child']);
   if(Math.random()<.25)return gItem(`I moved here three years ___.`,'ago',['for','since','before']);
   return gItem(`I have lived here ___ ${t}.`,f?'for':'since',['for','since','ago','from'])},
@@ -55,5 +55,5 @@ const GEN={
  u22:()=>{const[v,o]=gVerb();return gItem(`When I was a child, I ___ (${v}) ${o}.`,`used to ${v}`,[`use to ${v}`,`used to ${gPast(v)}`,`was used to ${v}`])}};
 // n разных заданий для юнита (без повторов предложения)
 function genItems(u,n){const f=GEN[u.id];if(!f)return[];const out=[],seen=new Set();let g=0;
- while(out.length<n&&g++<60){let it;try{it=f()}catch(e){break}if(!it||seen.has(it.q))continue;seen.add(it.q);out.push({...it,key:null,gen:1})}
+ while(out.length<n&&g++<3000){let it;try{it=f()}catch(e){break}if(!it||seen.has(it.q)||(g<2500&&!recOf(exGram(it).sayAfter)))continue;seen.add(it.q);out.push({...it,key:null,gen:1})}
  return out}

@@ -178,10 +178,9 @@ function ieVoice(r){let vs=[];try{vs=speechSynthesis.getVoices().filter(v=>/^en[
  const g=vs.filter(v=>(r[0]==='f'?IEF:IEM).test(v.name)&&!(r[0]==='m'&&/female/i.test(v.name))).sort((a,b)=>/premium|enhanced|GB/i.test(b.name+b.voiceURI+b.lang)-/premium|enhanced|GB/i.test(a.name+a.voiceURI+a.lang));
  const v=g[r[1]?1:0]||g[0]||VOICE;return{v,p:g.length?(r[1]&&!g[1]?.85:1):r[0]==='m'?.75:1.1}}
 function iePlay(){const c=IX.c,s=IX.sets[c];if(IX.mock){if(IX.pl[c])return;IX.pl[c]=1;$('#ipl').disabled=true}
- const seg=s.s.flatMap(([r,t])=>(t.match(/[^.!?]+(?:[.!?]+|$)/g)||[t]).map(x=>[r,x.trim()])).filter(x=>x[1]);stopAll();const tok=PT,vc={};$('#ipt').textContent='Идёт запись';$('#ipl').textContent=IX.mock?'▶':'↻';
- const run=i=>{if(tok!==PT||!$('#ipb'))return;$('#ipb').style.width=i/seg.length*100+'%';if(i>=seg.length){$('#ipt').textContent=IX.mock?'Запись закончилась, проверь ответы':'Запись закончилась';return}
-  const[r,x]=seg[i],q=vc[r]||(vc[r]=ieVoice(r)),u=new SpeechSynthesisUtterance(x);if(q.v){u.voice=q.v;u.lang=q.v.lang}else u.lang='en-GB';u.pitch=q.p;u.rate=.95*(S.rate||1);
-  let gone=false;const nx=()=>{if(gone)return;gone=true;setTimeout(()=>run(i+1),seg[i+1]&&seg[i+1][0]!==r?450:200)};u.onend=nx;u.onerror=nx;IX.u=u;speechSynthesis.speak(u)};run(0)}
+ const seg=s.s,vc={};$('#ipt').textContent='Идёт запись';$('#ipl').textContent=IX.mock?'▶':'↻';
+ playSeq(seg.map(x=>x[1]),0,0,i=>{const b=$('#ipb');if(!b)return stopAll();b.style.width=i/seg.length*100+'%'},()=>{const b=$('#ipb');if(!b)return;b.style.width='100%';$('#ipt').textContent=IX.mock?'Запись закончилась, проверь ответы':'Запись закончилась'},seg.map(x=>x[0]==='f'?'':x[0]),
+  i=>{const[r,t]=seg[i],q=vc[r]||(vc[r]=ieVoice(r)),u=new SpeechSynthesisUtterance(t);if(q.v){u.voice=q.v;u.lang=q.v.lang}else u.lang='en-GB';u.pitch=q.p;u.rate=.95*(S.rate||1);return u})}
 const ieNm=s=>String(s??'').toLowerCase().replace(/[^a-z0-9 ]/g,'').replace(/\s+/g,' ').trim();
 const ieOk=(q,v)=>v!==undefined&&v!==''&&(q[0]==='gap'?q[2].split('|').some(a=>ieNm(a)===ieNm(v)):String(q[0]==='mc'?q[3]:q[2])===v);
 function ieEnd(){const tot=IX.sets.reduce((a,s)=>a+s.q.length,0),got=IX.a.flat().filter(x=>x!==undefined&&x!=='').length;
@@ -191,7 +190,7 @@ function ieEnd(){const tot=IX.sets.reduce((a,s)=>a+s.q.length,0),got=IX.a.flat()
    const sh=z=>z===undefined||z===''?'нет ответа':q[0]==='mc'?q[2][+z]:q[0]==='head'?x.h[+z]:z,an=q[0]==='mc'?q[2][q[3]]:q[0]==='head'?x.h[q[2]]:q[2].split('|')[0];
    r+=`<div class="rv"><div class="en">${esc(q[0]==='head'?'Абзац '+q[1]:q[1].replace('___','…'))}</div><div class="r ${g?'ok':'bad'}">${g?'Верно: '+esc(an):`${esc(sh(v))} → ${esc(an)}`}</div><div class="mut">${esc(q[q.length-1])}</div></div>`});
   ieRec({s:sk,id:x.id,t:x.t,ok:o,n:x.q.length,...(s.done[x.id]?{rep:1}:{})});s.done[x.id]=o+'/'+x.q.length;ok+=o;
-  h+=`<details class="rvs" ${IX.sets.length===1?'open':''}><summary>${esc(x.t)}: ${o} из ${x.q.length}</summary>${r}<details class="ctx"><summary>${sk==='R'?'Текст':'Расшифровка записи'}</summary>${sk==='R'?ieText(x):`<div class="psgx" style="margin-top:10px">${x.s.map(l=>`<p data-say="${esc(l[1])}"><span>${esc(l[1])}</span></p>`).join('')}</div><small>Нажми на реплику, чтобы услышать её ещё раз.</small>`}</details></details>`});
+  h+=`<details class="rvs" ${IX.sets.length===1?'open':''}><summary>${esc(x.t)}: ${o} из ${x.q.length}</summary>${r}<details class="ctx"><summary>${sk==='R'?'Текст':'Расшифровка записи'}</summary>${sk==='R'?ieText(x):`<div class="psgx" style="margin-top:10px">${x.s.map(l=>`<p data-v="${l[0]==='f'?'':l[0]}" data-say="${esc(l[1])}"><span>${esc(l[1])}</span></p>`).join('')}</div><small>Нажми на реплику, чтобы услышать её ещё раз.</small>`}</details></details>`});
  const b=ieRaw(sk,Math.round(ok/tot*40));if(IX.mock)s.mk[sk]=b;ieMark('s');addXP(ok);sfx('win');save();
  const weak=Object.entries(s.ty).filter(([k,v])=>k[0]===sk&&v[1]>=5&&v[0]/v[1]<.6).sort((a,b)=>a[1][0]/a[1][1]-b[1][0]/b[1][1])[0];
  ieFin(`<div class="bigb">${ieF(b)}</div><p style="margin:8px 0 4px"><b>${ok} из ${tot}</b>, +${ok} XP</p><p class="mut" style="margin:0 0 6px;font-size:14px">${tot<40?'Балл приблизительный: на экзамене 40 вопросов.':'Балл приблизительный: тексты здесь короче, чем на экзамене.'}${weak?` Слабее всего идёт тип «${IETY[weak[0].slice(2)]}».`:''}</p>${h}`)}

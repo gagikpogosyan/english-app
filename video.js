@@ -183,7 +183,7 @@ function vdLoad(){const x=IX.v,me=IX;vdOff();IX.rdy=0;$('#vbox').innerHTML='<div
   events:{onReady:()=>{if(IX===me){me.rdy=1;clearTimeout(vdOff.to);vdCCset()}},onApiChange:()=>{if(IX===me)vdCCset()},onStateChange:e=>{if(IX===me&&e.data===1)vdCCset()},onError:()=>{me.rdy=0;vdFail()}}});
   /* отрывок заканчивается в точке b; для одного вопроса — примерно через 14 секунд */
   vdOff.tm=setInterval(()=>{if(!me.rdy||!VP||!VP.getPlayerState||VP.getPlayerState()!==1)return;const t=VP.getCurrentTime();if(me.stop&&t>=me.stop&&t<me.stop+3){me.stop=0;VP.pauseVideo()}else if(t>=x.b&&t<x.b+3)VP.pauseVideo()},250)}).catch(()=>{if(IX===me)vdFail()})}
-function vdGo(t,len){if(!IX||!IX.rdy||!VP)return toast('Видео ещё загружается');speechSynthesis.cancel();IX.stop=len?Math.min(t+len,IX.v.b):0;VP.seekTo(t,true);VP.playVideo()}
+function vdGo(t,len){if(!IX||!IX.rdy||!VP)return toast('Видео ещё загружается');stopAll();IX.stop=len?Math.min(t+len,IX.v.b):0;VP.seekTo(t,true);VP.playVideo()}
 function vdBack(){if(VP&&IX.rdy){IX.stop=0;VP.seekTo(Math.max(IX.v.a,VP.getCurrentTime()-5),true);VP.playVideo()}}
 function vdRate(b){if(!VP||!IX.rdy)return;IX.slow=!IX.slow;VP.setPlaybackRate(IX.slow?.75:1);b.classList.toggle('done',IX.slow)}
 /* YouTube может включить субтитры сам (настройка аккаунта или телефона), поэтому состояние выставляем при каждом запуске */

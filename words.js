@@ -79,7 +79,7 @@ function wdPage(){const back=`<button class="btn g" onclick="wdBack()">‹ На�
    return`<button class="card rowcard" onclick="wdUnit(${n})"><span class="num">${n+1}</span><div><b>${U.emoji} ${esc(U.story.title)}</b><small>${d!==undefined?d+' из '+wdTotal(n)+' · ':''}${U.words.slice(0,4).map(x=>x.w).join(', ')}…</small></div><span class="arr">›</span></button>`}).join('');return}
  const U=WDS[WDN],Q=wdQs(),sec=(h,k)=>`<div class="sec">${h}</div>`+Q[k].map((_,m)=>wdCard(k,m)).join('');
  $('#view').innerHTML=back+`<h2 style="margin:14px 0 12px">Юнит ${WDN+1}: ${U.words.length} слов</h2>
- <div class="sec">Word list — нажми на слово, чтобы услышать</div>${U.words.map(x=>`<div class="card wdw" data-say="${esc(x.w+'. '+x.ex)}" onclick="speak(this.dataset.say)"><span class="wdpic">${x.pic}</span><div><b>${x.w}</b> <small>${x.p}</small> — ${x.ru}<div>${esc(x.def)}</div><i>→ ${esc(x.ex)}</i></div></div>`).join('')}
+ <div class="sec">Word list — нажми на слово, чтобы услышать</div>${U.words.map(x=>`<div class="card wdw" data-say="${esc(x.w+'. '+x.ex)}"><span class="wdpic">${x.pic}</span><div><b>${x.w}</b> <small>${x.p}</small> — ${x.ru}<div>${esc(x.def)}</div><i>→ ${esc(x.ex)}</i></div></div>`).join('')}
  ${sec('Exercise 1 · Part A. Choose the right word for the definition','a')}
  ${sec('Exercise 1 · Part B. Choose the right definition for the word','b')}
  ${sec('Exercise 2. Which sentence makes better sense?','c')}
