@@ -340,7 +340,7 @@ select{width:100%;background:var(--card);border:1.5px solid var(--line);color:va
 <script src="plus_core.js"></script>
 <script src="gen.js"></script>
 <script src="place_bank.js"></script>
-<script src="place_why.js"></script>
+<script src="place_why.js"></script><script src="less_why.js"></script>
 <script src="place.js"></script>
 <script src="ielts_data.js"></script>
 <script src="ielts_path.js"></script>
@@ -843,13 +843,13 @@ function check(){const e=L.q[L.i];if(L.st.checked)return;L.st.checked=true;
  if(e.free){if($('#know'))$('#know').remove();sfx(ok);if(e.sayAfter)speak(e.sayAfter);
   setFb(ok?'ok':'bad',ok?'Угадал':'Это слово значит',`${esc(e.nw.en)} — ${esc(e.nw.ru)}`);const b=$('#lbtn');b.textContent='Дальше';b.disabled=false;b.className='btn '+(ok?'ok':'bad');b.onclick=next;return}
  if(ok){L.xp+=L.test?2:1;sfx(true)}else{sfx(false);const b=e.alt&&!e.retry?{...e.alt,u:e.u}:e;if(!L.test&&(e.retry||0)<2)L.q.push({...b,retry:(e.retry||0)+1,opts:b.opts&&!b.tf?shuf(b.opts):b.opts,tiles:b.tiles&&shuf(b.tiles)})}
- if(!ok){const a0=e.ans.split(' || ')[0];if(!e.retry)(L.miss=L.miss||[]).push({q:e.mq||e.big||e.sent||e.listen||'',a:a0,g:given||'',w:e.why||WHYG[e.key]||''});
+ if(!ok){const a0=e.ans.split(' || ')[0];if(!e.retry)(L.miss=L.miss||[]).push({q:e.mq||e.big||e.sent||e.listen||'',a:a0,g:given||'',w:e.why||WHYG[e.key]||WHYL[e.key]||''});
   let fx='';if(e.k!=='choice'&&e.k!=='fix'&&given)fx+=`<div class="fix"><small>Твой ответ</small><s>${esc(given)}</s><small>Правильно</small>${markDiff(a0,given)}</div>`;
   if(e.u&&e.u.th&&/Грамматика|Перевод|Фраза/.test(e.kind||''))fx+=`<details class="ctx rule"><summary>Вспомнить правило: ${esc(e.u.s)}</summary><div class="theory">${e.u.th}</div></details>`;
   if(fx)$('#lb').insertAdjacentHTML('beforeend',fx)}
  if(e.sayAfter)speak(e.sayAfter);
  setFb(ok?'ok':'bad',ok?rnd(['Верно','Правильно','Точно','Так и есть']):'Правильный ответ',ok?esc(e.note||''):esc(e.ans.split(' || ')[0]));
- const why=e.why||(typeof WHYG!=='undefined'&&WHYG[e.key])||'';
+ const why=e.why||WHYG[e.key]||WHYL[e.key]||'';
  if(e.heard)$('#fbmsg').insertAdjacentHTML('beforeend',`<p class="why"><span>Звучало:</span> ${esc(e.heard)}</p>`);
  if(why)$('#fbmsg').insertAdjacentHTML('beforeend',`<p class="why"><span>${ok?'Почему так:':'Почему:'}</span> ${esc(why)}</p>`);
  const btn=$('#lbtn');btn.textContent='Дальше';btn.disabled=false;btn.className='btn '+(ok?'ok':'bad');btn.onclick=next}
