@@ -1,23 +1,8 @@
-/* Оживление интерфейса: мягкий свет на фоне, маркер под заголовком, каскадное появление,
+/* Оживление интерфейса: каскадное появление,
    отклик на ответы. Двигаются только transform и opacity. */
-:root{--eo:cubic-bezier(.23,1,.32,1);--glow1:rgba(255,200,40,.28);--glow2:rgba(70,130,230,.18);--lift:0 1px 2px rgba(20,30,50,.05),0 6px 18px rgba(20,30,50,.06)}
-@media (prefers-color-scheme:dark){:root:not([data-theme=light]){--glow1:rgba(240,190,60,.13);--glow2:rgba(90,130,255,.16);--lift:0 8px 22px rgba(0,0,0,.28)}}
-:root[data-theme=dark]{--glow1:rgba(240,190,60,.13);--glow2:rgba(90,130,255,.16);--lift:0 8px 22px rgba(0,0,0,.28)}
-
-/* фон: два медленно плывущих пятна света */
-#app{overflow:hidden;isolation:isolate}
-#app::before,#app::after{content:"";position:absolute;z-index:-1;width:520px;height:520px;border-radius:50%;pointer-events:none}
-#app::before{top:-220px;right:-200px;background:radial-gradient(closest-side,var(--glow1),transparent);animation:drift 18s ease-in-out infinite alternate}
-#app::after{bottom:-200px;left:-220px;background:radial-gradient(closest-side,var(--glow2),transparent);animation:drift 24s ease-in-out infinite alternate-reverse}
-@keyframes drift{to{transform:translate3d(-60px,70px,0) scale(1.18)}}
-
-/* заголовок: жёлтый маркер проводит черту */
-#view h1{position:relative;display:inline-block;isolation:isolate}
-#view h1::after{content:"";position:absolute;left:-3px;right:-6px;bottom:2px;height:.34em;background:var(--mark);opacity:.55;border-radius:3px 8px 4px 9px;z-index:-1;transform-origin:left;animation:marker .55s .15s var(--eo) both}
-@keyframes marker{from{transform:scaleX(0)}}
+:root{--eo:cubic-bezier(.23,1,.32,1);}
 
 /* карточки */
-.card,.li,.toc,.wl,.exam,.stat,.today,.player,.trn button{box-shadow:var(--lift)}
 @media (hover:hover) and (pointer:fine){
  button.card:hover,.li:hover,.exam:not(.lock):hover,.trn button:hover{transform:translateY(-2px);border-color:var(--mark)}
  .opt:not(:disabled):hover,.tile:not(.used):hover{border-color:var(--tx)}
@@ -25,10 +10,6 @@
  .rowcard:hover .arr{transform:translateX(4px)}
 }
 .rowcard .arr{transition:transform .2s var(--eo)}
-.go,.btn:not(.g):not(:disabled){position:relative;overflow:hidden}
-.today .go::after{content:"";position:absolute;inset:0;background:linear-gradient(105deg,transparent 35%,rgba(255,255,255,.5) 50%,transparent 65%);transform:translateX(-100%);animation:shine 4.5s 1.2s ease-in-out infinite}
-@keyframes shine{0%{transform:translateX(-100%)}28%,100%{transform:translateX(100%)}}
-
 /* страницы появляются по очереди */
 #view.in>*{animation:vin .36s var(--eo) both}
 #view.in>:nth-child(2){animation-delay:40ms}
@@ -67,4 +48,4 @@
 /* конфетти */
 .fx-bit{position:fixed;z-index:60;width:8px;height:12px;border-radius:2px;pointer-events:none}
 
-@media (prefers-reduced-motion:reduce){#app::before,#app::after,#view h1::after,.today .go::after{animation:none!important}}
+

@@ -23,7 +23,7 @@ function tqOrder(i){const o=TQ[i][1];if(TQ[i][3]||!(i<22||tqFirst(i)))return o;
  return o.map((v,k)=>[((i+1)*7919+(k+1)*104729)%1009,v]).sort((x,y)=>x[0]-y[0]).map(x=>x[1])}
 function tqHead(q){const m=q.match(/^((?:match|find the|choose an|подбери|синоним|антоним)[^:]{0,110}):\s*(.+)$/i);return m?[m[1],m[2]]:['',q]}
 function tqWhy(i){const r=TQP.res[i];if(!r)return'';const[,o,a]=TQ[i],ans=o?o[a]:a,why=(typeof TQW!=='undefined'&&TQW[i])||'',pic=TQPIC[ans];
- const q=TQ[i][0],gap=o&&q.split('___').length===2,full=gap?`<div class="tqfull">${esc(q).replace('___',()=>`<mark>${esc(ans)}</mark>`)} <button class="tqsay" onclick="tqSay(${i})" aria-label="Прослушать">🔊</button></div>`:'';
+ const q=TQ[i][0],gap=o&&q.split('___').length===2,full=gap?`<div class="tqfull">${esc(q).replace('___',()=>`<mark>${esc(ans)}</mark>`)} <button class="tqsay" onclick="tqSay(${i})" aria-label="Прослушать"><i class="ic spk"></i></button></div>`:'';
  return`<div class="tqw ${r.ok?'ok':'bad'}">${pic?`<span class="tqpic">${pic}</span>`:''}<b>${r.ok?'Верно.':'Ошибка. Правильно: '+esc(ans)+'.'}</b> ${full}<div class="tqex">${why?esc(why).replace(/^(Перевод|Почему|Запомни):/gm,'<b>$1:</b>'):'<i>Объяснение ещё не написано.</i>'}</div></div>`}
 /* один диктор: записи audio/tq/номер.mp3, голос устройства не используется */
 let TQA=null;

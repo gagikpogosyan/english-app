@@ -192,9 +192,9 @@ function vdCC(b){if(!IX.cap)return toast('Сначала выполни зада
 
 /* ===== задание ===== */
 function vdOpen(id){const x=VID.find(v=>v.id===id);ieOpen({kind:'V',t:x.t,v:x,a:[],min:0});
- ieBody([''],`<div id="vbox"></div><div class="vctl"><button class="pill" onclick="vdGo(IX.v.a)">▶ Сначала</button><button class="pill" onclick="vdBack()">−5 сек</button><button class="pill" onclick="vdRate(this)">Медленнее</button><button class="pill" id="vcc" style="opacity:.45" onclick="vdCC(this)">Субтитры</button></div>`);
+ ieBody([''],`<div id="vbox"></div><div class="vctl"><button class="pill" onclick="vdGo(IX.v.a)">▶︎ Сначала</button><button class="pill" onclick="vdBack()">−5 сек</button><button class="pill" onclick="vdRate(this)">Медленнее</button><button class="pill" id="vcc" style="opacity:.45" onclick="vdCC(this)">Субтитры</button></div>`);
  vdLoad();vdHub()}
-const vdPlayBtn=(t,l,len)=>`<button class="vrp" onclick="vdGo(${Math.max(0,t-1)},${len||14})">▶ ${l||vdT(t)}</button>`;
+const vdPlayBtn=(t,l,len)=>`<button class="vrp" onclick="vdGo(${Math.max(0,t-1)},${len||14})">▶︎ ${l||vdT(t)}</button>`;
 /* ===== 7 заданий от лёгкого к сложному ===== */
 const VST=[['Слова','выбери перевод','Легко'],['Что ты услышал','отметь слова, которые звучат','Легко'],['Вопросы по сцене','выбор, пропуски, верно или нет','Средне'],['Порядок событий','расставь по очереди','Средне'],['Найди ошибку','одно слово в предложении неверное','Сложнее'],['Диктант','запиши фразу со слуха','Сложно'],['Пересказ','напиши своими словами','Сложно']];
 /* результаты: вопросы (3-е задание) лежат в S.vd, остальные в S.vs */
@@ -205,7 +205,7 @@ function vdPane(h,f){$('#ixp0').innerHTML=h;$('#ixp0').scrollTop=0;$('#ixf').inn
 function vdHub(){const x=IX.v;IX.st=0;IX.fin=1;vdCap(false);let lv='';const nx=VST.findIndex((_,i)=>!vdRes(x.id,i+1));
  vdPane(`<div class="mut" style="font-size:14px">${esc(x.en)}, ${x.y}. Уровень ${x.lv}</div><p style="margin:4px 0 6px">${esc(x.d)}</p><p class="mut" style="font-size:14px;margin:0">Сначала посмотри сцену целиком, потом иди по заданиям.</p>
  ${VST.map((t,i)=>{const r=vdRes(x.id,i+1),hd=t[2]!==lv?`<div class="sec">${lv=t[2]}</div>`:'';return`${hd}<button class="li" style="margin-bottom:8px" onclick="vdStep(${i+1})"><span class="k">${i+1}</span><div><b>${t[0]}</b><small>${t[1]}</small></div><span class="st ${r?'ok':''}" style="white-space:nowrap">${r||''}</span></button>`}).join('')}
- <div class="sec">Выражение из сцены</div><div class="card"><b style="font:600 21px var(--serif)">${esc(x.f[0])}</b><p class="mut" style="margin:4px 0 10px">${esc(x.f[1])}</p>${vdPlayBtn(x.f[2],'услышать в фильме')} <button class="vrp" data-say="${esc(x.f[0])}">🔊 диктор</button></div>
+ <div class="sec">Выражение из сцены</div><div class="card"><b style="font:600 21px var(--serif)">${esc(x.f[0])}</b><p class="mut" style="margin:4px 0 10px">${esc(x.f[1])}</p>${vdPlayBtn(x.f[2],'услышать в фильме')} <button class="vrp" data-say="${esc(x.f[0])}"><i class="ic spk"></i> диктор</button></div>
  <button class="btn g" onclick="vdSay('${x.id}')">Рассказать вслух по теме сцены</button>`,nx<0?'<button class="btn" onclick="ieClose()">Готово</button>':`<button class="btn" onclick="vdStep(${nx+1})">${nx?'Дальше':'Начать'}: ${VST[nx][0].toLowerCase()}</button>`)}
 const vdHead=n=>`<div class="mut" style="font-size:14px">Задание ${n} из ${VST.length}, ${VST[n-1][2].toLowerCase()}</div><h2 style="margin:2px 0 6px">${VST[n-1][0]}</h2>`;
 const vdFoot='<div style="display:flex;gap:8px"><button class="btn g" style="flex:0 0 34%;margin:0" onclick="vdHub()">К списку</button><button class="btn" style="margin:0" onclick="vdCheck()">Проверить</button></div>';
@@ -245,7 +245,7 @@ function vdCheck(){const x=IX.v,e=VEX[x.id],n=IX.st,ask=(g,t)=>g?g<t&&!confirm(`
   r=e.fx.map((f,i)=>{const g=IX.a[i]===f[1];if(g)ok++;return row(esc(f[0]),g,g?`Верно: ${esc(f[1])} → ${esc(f[2])}`:`${esc(IX.a[i]||'нет ответа')}. Ошибка в слове ${esc(f[1])} → ${esc(f[2])}`)}).join('')}
  if(n===6){if(ask(e.dc.filter((_,i)=>(IX.a[i]||'').trim()).length,e.dc.length))return;
   r=e.dc.map((d,i)=>{const a=vdNm(d[0]),b=vdNm(IX.a[i]||''),h=vdLcs(a,b);ok+=h.size;all+=a.length;const g=h.size===a.length&&b.length===a.length;
-   return row(esc(d[0]),g,g?'Всё верно':`Ты написал: ${esc(IX.a[i]||'ничего')}`,g?'':`Пропущено или неверно: ${a.filter((_,k)=>!h.has(k)).map(esc).join(', ')||'есть лишние слова'}`,`<div style="margin-top:8px">${vdPlayBtn(d[2],'',8)} <button class="vrp" data-say="${esc(d[0])}">🔊 диктор</button></div>`)}).join('')}
+   return row(esc(d[0]),g,g?'Всё верно':`Ты написал: ${esc(IX.a[i]||'ничего')}`,g?'':`Пропущено или неверно: ${a.filter((_,k)=>!h.has(k)).map(esc).join(', ')||'есть лишние слова'}`,`<div style="margin-top:8px">${vdPlayBtn(d[2],'',8)} <button class="vrp" data-say="${esc(d[0])}"><i class="ic spk"></i> диктор</button></div>`)}).join('')}
  let sc=`${ok}/${all}`,tx='';
  if(n===7){tx=$('#vtx').value.trim();const wc=ieWc(tx),u=x.w.filter(w=>vdUsed(w[0],tx)).length;if(wc<Math.round(IX.mn*.6))return toast(`Напиши ещё: сейчас слов ${wc}, нужно ${IX.mn}`);ok=8;all=8;sc='✓';
   r=`<p>${wc} слов${wc<IX.mn?`, лучше хотя бы ${IX.mn}`:''}. Слов из списка: ${u}${u<3?', попробуй добавить ещё':''}.</p><div id="vlt"></div><details class="ctx rule"><summary>Образец пересказа</summary><div class="mdl">${esc(e.sm)}</div></details><button class="btn g" style="margin-top:12px" onclick="vdAI()">Скопировать запрос для проверки в ИИ</button>`}

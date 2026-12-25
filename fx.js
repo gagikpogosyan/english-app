@@ -1,7 +1,7 @@
 /* Конфетти за верные ответы и плавный счётчик чисел. */
 (()=>{
 const calm=()=>matchMedia('(prefers-reduced-motion:reduce)').matches;
-const COLORS=['#ffd84a','#2fb57a','#5b8def','#e3837b','#b894e0'];
+const COLORS=['#ffffff','#a9f0d0','#b3d0ff','#ffcdb5','#dacdff'];
 let px=innerWidth/2,py=innerHeight/2;
 addEventListener('pointerdown',e=>{px=e.clientX;py=e.clientY},{capture:true,passive:true});
 

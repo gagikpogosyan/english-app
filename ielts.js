@@ -30,9 +30,6 @@ function ieHook(L,acc){if(!S.ie)return;const s=ieS();if((L.iel||L.chk!==undefine
 function ieGo(sk,id){closeSheet();if(sk==='L'||sk==='R')ieTest(sk,[id]);else if(sk==='W')ieWrite([id]);else ieSpeak(id)}
 
 /* первая вкладка: только путь */
-function vIelts(){const al=IE_PATH.flatMap((_,i)=>ieSts(i)),dn=al.filter(x=>x.ok).length;
- $('#view').innerHTML=`<header class="top"><div><div class="hello">Шаг за шагом</div><h1>Путь</h1></div><div class="stats"><div><b>${dn}/${al.length}</b>шагов</div><div><b>${streak()}</b>${days(streak())} подряд</div></div></header>
- ${iePathHTML()}`}
 /* части экзамена и лексика: показываются в «Практике» */
 function iePracticeHTML(){const s=ieS(),m=s.mk,mn=['L','R','W','S'].filter(k=>m[k]!=null);
  const card=(k,t,d,f)=>`<button onclick="${f}"><b>${t}</b><small>${d}</small></button>`;
@@ -46,7 +43,7 @@ function iePracticeHTML(){const s=ieS(),m=s.mk,mn=['L','R','W','S'].filter(k=>m[
 function ieScoreHTML(){const s=ieS(),bs={};['L','R','W','S'].forEach(k=>bs[k]=ieBand(k));const kn=Object.values(bs).filter(Boolean).map(x=>x.b);
  const cf=IE_CEFR[S.plv],now=kn.length?ieAvg(kn):null,dl=s.date?Math.ceil((new Date(s.date+'T12:00')-Date.now())/864e5):null;
  return`<div class="sec">Балл IELTS${dl!==null&&dl>=0?`, до экзамена ${dl} ${days(dl)}`:''}</div>
- <section class="today l-A2"><div class="bandrow"><div><b>${ieF(now)}</b><small>${now===null?'балла пока нет':kn.length<4?`сейчас, по ${kn.length} из 4 частей`:'сейчас, примерно'}</small></div><div><b>${ieF(s.goal)}</b><small>цель</small></div><button class="pill" style="margin-left:auto" onclick="ieGoal()">Настроить</button></div>
+ <section class="card"><div class="bandrow"><div><b>${ieF(now)}</b><small>${now===null?'балла пока нет':kn.length<4?`сейчас, по ${kn.length} из 4 частей`:'сейчас, примерно'}</small></div><div><b>${ieF(s.goal)}</b><small>цель</small></div><button class="pill" style="margin-left:auto" onclick="ieGoal()">Настроить</button></div>
  <div class="lad">${['L','R','W','S'].map(k=>`<button onclick="ieSheet('${k}')"><span>${IESK[k]}</span><span class="tk">${bs[k]?`<i class="${bs[k].n<20?'low':''}" style="width:${bs[k].b/9*100}%"></i>`:''}<u style="left:${s.goal/9*100}%"></u></span><em>${bs[k]?ieF(bs[k].b):'—'}</em></button>`).join('')}</div>
  <p class="mut" style="font-size:13px;margin:8px 0 0">${now===null&&cf?`Твой уровень ${esc(S.plv)} — это обычно ${cf[0]} балла. Сделай по одному заданию из каждой части, и появится оценка.`:kn.length&&kn.length<4?`Ещё без оценки: ${['L','R','W','S'].filter(k=>!bs[k]).map(k=>IESK[k]).join(', ')}. После них станет видно, сколько осталось до цели.`:ieAdvice(now,dl)}</p></section>
  ${s.res.length?`<div class="sec">Последние результаты</div><div class="secs">${s.res.slice(-6).reverse().map(r=>`<div><span>${IESK[r.s]}<small style="display:block">${esc(r.t||'')}${r.rep?', повтор':''}</small></span><b>${r.n?`${r.ok}/${r.n}`:ieF(r.b)}</b></div>`).join('')}</div>`:''}
@@ -88,9 +85,6 @@ const iePassed=i=>IE_PATH[i].c||IE_PATH[i].end?ieSts(i).every(x=>x.ok):!!ieS().s
 const ieCurSt=()=>{const i=IE_PATH.findIndex((_,i)=>!iePassed(i));return i<0?IE_PATH.length:i};
 const ieStepsHTML=i=>ieSts(i).map(x=>`<button class="li" onclick="${x.f}"><div><b>${esc(x.n)}</b><small>${esc(x.d)}</small></div><span class="chk ${x.ok?'on':''}">${x.ok?'✓':''}</span></button>`).join('');
 function ieChkBtn(i){if(IE_PATH[i].c||IE_PATH[i].end||iePassed(i))return'';const all=ieSts(i).every(x=>x.ok);return`<button class="btn ${all?'':'g'}" style="margin-top:10px" onclick="ieChk(${i})">${all?'Проверка этапа: закончить этап':'Уже умею: сдать проверку этапа'}</button>`}
-function iePathHTML(){const c=ieCurSt(),al=IE_PATH.flatMap((_,i)=>ieSts(i)),dn=al.filter(x=>x.ok).length,pl=UNITS.some(u=>U(u.id).placed);
- return`<div class="meter" style="margin:0 2px 12px"><i style="width:${dn/al.length*100}%;background:var(--A2)"></i></div>${pl?`<div class="card" style="margin-bottom:12px"><p style="margin:0 0 10px;font-size:15px">Галочки на первых этапах поставил тест на уровень. Можно снять их и пройти всё самому.</p><button class="btn" onclick="ieZero()">Начать с самого начала</button></div>`:''}<div class="toc path">${IE_PATH.map((p,i)=>{const L=ieSts(i),n=L.filter(x=>x.ok).length;
-  return`<button class="unit ${i===c?'cur':''}" onclick="ieStage(${i})"><span class="n">${i+1}</span><span class="b"><b>${p.n}</b><small>${p.d}</small></span><span class="st ${iePassed(i)?'ok':''}">${iePassed(i)?'✓':n+'/'+L.length}</span></button>${i===c?`<div class="stp">${ieStepsHTML(i)}${ieChkBtn(i)}</div>`:''}`}).join('')}</div>`}
 function ieStage(i){const c=ieCurSt(),p=IE_PATH[i];openSheet(`<small>Этап ${i+1} из ${IE_PATH.length}</small><h2 style="margin:4px 0 6px">${p.n}</h2><p class="mut" style="font-size:15px;margin-top:0">${p.d}</p>${ieStepsHTML(i)}${ieChkBtn(i)}${IE_PATH[i].c&&i<c&&UNITS.some(u=>U(u.id).placed)?'<button class="btn" style="margin-top:12px" onclick="ieZero()">Снять галочки и начать с юнита 1</button>':''}`)}
 function ieZero(){if(!confirm('Начать курс с юнита 1? Юниты, которые засчитал тест, станут непройденными. То, что ты прошёл сам, XP, серия и баллы IELTS останутся.'))return;closeSheet();unplace();S.placed=0;if(S.ie)S.ie.pl=null;save();render();$('#view').scrollTop=0;toast('Путь начинается с юнита 1')}
 /* урок техники */
@@ -116,7 +110,7 @@ function ieSheet(sk){const s=ieS(),b=ieBand(sk),tp=IE_TIPS[sk],row=(x,sub,id)=>`
 
 /* ===== окно задания с таймером ===== */
 let IX=null;
-function ieOpen(o){closeSheet();stopAll();IX=o;$('#ixh').textContent=o.t;$('#ix').classList.remove('hidden');clearInterval(ieOpen.tm);
+function ieOpen(o){closeSheet();stopAll();IX=o;$('#ixh').textContent=o.t;$('#ix').classList.remove('hidden');barColor();clearInterval(ieOpen.tm);
  IX.t0=Date.now();const tick=()=>{if(!IX||!IX.min){$('#ixt').textContent='';return}const l=Math.round(IX.min*60-(Date.now()-IX.t0)/1e3),a=Math.abs(l);
   $('#ixt').textContent=`${l<0?'+':''}${Math.floor(a/60)}:${String(a%60).padStart(2,'0')}`;$('#ixt').className=l<0?'late':'';if(l<0&&!IX.late){IX.late=1;toast('Время вышло. На экзамене здесь был бы конец')}};
  tick();ieOpen.tm=setInterval(tick,1000)}
@@ -140,7 +134,7 @@ function ieTestShow(c,pane){stopAll();IX.c=c;const s=IX.sets[c],R=IX.kind==='R',
  const multi=IX.sets.length>1?`<div class="seg">${IX.sets.map((x,i)=>`<button class="${i===c?'on':''}" onclick="ieTestShow(${i})">${R?'Текст':'Part'} ${i+1}</button>`).join('')}</div>`:'';
  const last=c===IX.sets.length-1,foot=last?`<button class="btn" onclick="ieEnd()">Завершить</button>`:`<button class="btn g" onclick="ieTestShow(${c+1})">К ${R?'тексту':'части'} ${c+2}</button>`;
  if(R)ieBody([ieText(s),qh],multi+`<div class="seg pane"><button onclick="iePane(0)">Текст</button><button onclick="iePane(1)">Вопросы</button></div>`,foot);
- else ieBody([`<h2>${esc(s.t)}</h2><p class="mut" style="margin:0 0 12px;font-size:15px">Part ${s.part}, ${esc(s.d)}. ${IX.mock?'Запись прозвучит один раз.':'На экзамене запись звучит один раз, здесь можно повторить.'} Сначала прочитай вопросы.</p><div class="player"><button class="play" id="ipl" aria-label="Слушать" onclick="iePlay()">▶</button><div class="pi"><b id="ipt">${IX.mock&&IX.pl[c]?'Запись уже прозвучала':'Слушать запись'}</b><div class="pb"><i id="ipb"></i></div></div></div>`+qh],multi,foot);
+ else ieBody([`<h2>${esc(s.t)}</h2><p class="mut" style="margin:0 0 12px;font-size:15px">Part ${s.part}, ${esc(s.d)}. ${IX.mock?'Запись прозвучит один раз.':'На экзамене запись звучит один раз, здесь можно повторить.'} Сначала прочитай вопросы.</p><div class="player"><button class="play" id="ipl" aria-label="Слушать" onclick="iePlay()">▶︎</button><div class="pi"><b id="ipt">${IX.mock&&IX.pl[c]?'Запись уже прозвучала':'Слушать запись'}</b><div class="pb"><i id="ipb"></i></div></div></div>`+qh],multi,foot);
  if(R)iePane(pane||0);else $('#ipl').disabled=!!(IX.mock&&IX.pl[c]);
  $('#ixb').oninput=e=>{const t=e.target;if(t.dataset.q!==undefined)IX.a[IX.c][+t.dataset.q]=t.value};
  $('#ixb').onclick=e=>{const b=e.target.closest('.opt[data-q]');if(!b)return;IX.a[IX.c][+b.dataset.q]=b.dataset.v;b.parentNode.querySelectorAll('.opt').forEach(x=>x.classList.toggle('sel',x===b))}}
@@ -152,7 +146,7 @@ function ieVoice(r){let vs=[];try{vs=speechSynthesis.getVoices().filter(v=>/^en[
  const g=vs.filter(v=>(r[0]==='f'?IEF:IEM).test(v.name)&&!(r[0]==='m'&&/female/i.test(v.name))).sort((a,b)=>/premium|enhanced|GB/i.test(b.name+b.voiceURI+b.lang)-/premium|enhanced|GB/i.test(a.name+a.voiceURI+a.lang));
  const v=g[r[1]?1:0]||g[0]||VOICE;return{v,p:g.length?(r[1]&&!g[1]?.85:1):r[0]==='m'?.75:1.1}}
 function iePlay(){const c=IX.c,s=IX.sets[c];if(IX.mock){if(IX.pl[c])return;IX.pl[c]=1;$('#ipl').disabled=true}
- const seg=s.s,vc={};$('#ipt').textContent='Идёт запись';$('#ipl').textContent=IX.mock?'▶':'↻';
+ const seg=s.s,vc={};$('#ipt').textContent='Идёт запись';$('#ipl').textContent=IX.mock?'▶︎':'↻';
  playSeq(seg.map(x=>x[1]),0,0,i=>{const b=$('#ipb');if(!b)return stopAll();b.style.width=i/seg.length*100+'%'},()=>{const b=$('#ipb');if(!b)return;b.style.width='100%';$('#ipt').textContent=IX.mock?'Запись закончилась, проверь ответы':'Запись закончилась'},seg.map(x=>x[0]==='f'?'':x[0]),
   i=>{const[r,t]=seg[i],q=vc[r]||(vc[r]=ieVoice(r)),u=new SpeechSynthesisUtterance(t);if(q.v){u.voice=q.v;u.lang=q.v.lang}else u.lang='en-GB';u.pitch=q.p;u.rate=.95*(S.rate||1);return u})}
 const ieNm=s=>String(s??'').toLowerCase().replace(/[^a-z0-9 ]/g,'').replace(/\s+/g,' ').trim();
@@ -214,8 +208,8 @@ function ieSpeak(id,mock){const c=id==='p1'?null:IEBY[id],st=[],tp=shuf(IE_S1);
  ieOpen({kind:'S',t:mock?'Пробный Speaking':'Speaking',id,rt:c?c.t:'Part 1',st,mock,i:0,an:st.map(()=>({t:'',s:0}))});ieSpeakShow()}
 function ieSpeakShow(){const x=IX.st[IX.i],last=IX.i===IX.st.length-1,A=IX.an[IX.i],mic=canMic();clearInterval(ieMic.ck);
  ieBody([`<div class="kind">${x.p}, ${IX.i+1} из ${IX.st.length}</div>${x.k==='card'?`<div class="task cue" style="margin-top:8px">${esc(x.c.t)}<br>You should say:<ul>${x.c.b.map(b=>`<li>${esc(b)}</li>`).join('')}</ul>${esc(x.c.e)}</div><p class="mut" style="font-size:15px">Минута на подготовку, потом говори до двух минут.</p><textarea id="snt" rows="3" aria-label="Заметки" placeholder="Заметки: только ключевые слова"></textarea>`
-  :`<div class="prompt" style="margin-top:8px;font-size:25px"><span>${esc(x.q)}</span><button class="say" data-say="${esc(x.q)}" aria-label="Повторить вопрос">🔊</button></div><p class="mut" style="font-size:15px">${x.p==='Part 3'?'Мнение, причина, пример: 4–6 предложений.':'Ответ, причина, пример: 2–3 предложения.'}</p>`}
- <div class="clock" id="sck">${ieMs(x.k==='card'?60:x.sec)}</div><div class="mut" id="sst" style="text-align:center;font-size:14px">${x.k==='card'?'подготовка':'нажми и отвечай'}</div><button class="mic" id="smc" aria-label="Говорить">🎤</button><div id="srp"></div>
+  :`<div class="prompt" style="margin-top:8px;font-size:25px"><span>${esc(x.q)}</span><button class="say" data-say="${esc(x.q)}" aria-label="Повторить вопрос"><i class="ic spk"></i></button></div><p class="mut" style="font-size:15px">${x.p==='Part 3'?'Мнение, причина, пример: 4–6 предложений.':'Ответ, причина, пример: 2–3 предложения.'}</p>`}
+ <div class="clock" id="sck">${ieMs(x.k==='card'?60:x.sec)}</div><div class="mut" id="sst" style="text-align:center;font-size:14px">${x.k==='card'?'подготовка':'нажми и отвечай'}</div><button class="mic" id="smc" aria-label="Говорить"><i class="ic mcr"></i></button><div id="srp"></div>
  <textarea id="stx" rows="4" aria-label="Твой ответ" placeholder="${mic?'Здесь появится распознанная речь. Можно исправить или написать ответ самому.':'Телефон не распознаёт речь. После ответа можно записать его сюда.'}">${esc(A.t)}</textarea>`],'',`<button class="btn" id="snx">${last?'Завершить':'Дальше'}</button>`);
  $('#stx').oninput=()=>{A.t=$('#stx').value;A.man=1};$('#smc').onclick=()=>ieMic.on?ieMic(0):ieMic(1);
  $('#snx').onclick=()=>{if(x.k==='card'&&!A.s&&!A.t&&!confirm('Карточка без ответа. Пропустить?'))return;ieMic(0);stopAll();if(last)ieSpeakEnd();else{IX.i++;ieSpeakShow()}};
@@ -231,13 +225,13 @@ function ieMic(on){if(!on){if(!ieMic.on)return;ieMic.on=false;clearInterval(ieMi
    r.onerror=e=>{if(/not-allowed|service|audio/.test(e.error)){ieMic.deny=1;if($('#sst'))$('#sst').textContent='нет доступа к микрофону, ответ можно вписать'}};
    r.onend=()=>{base=A.t?A.t+' ':'';if(ieMic.on&&ieMic.A===A&&!ieMic.deny)setTimeout(()=>{if(ieMic.on&&ieMic.A===A)try{go()}catch(e){}},150)};r.start()};ieMic.deny=0;try{go()}catch(e){}}
  else if(canRec())navigator.mediaDevices.getUserMedia({audio:true}).then(s=>{if(!ieMic.on||ieMic.A!==A){s.getTracks().forEach(t=>t.stop());return}const m=ieMic.m=new MediaRecorder(s),ch=[];m.ondataavailable=e=>{if(e.data.size)ch.push(e.data)};
-   m.onstop=()=>{s.getTracks().forEach(t=>t.stop());if(!$('#srp'))return;if(ieRep.url)URL.revokeObjectURL(ieRep.url);ieRep.url=URL.createObjectURL(new Blob(ch,{type:m.mimeType||'audio/mp4'}));$('#srp').innerHTML='<button class="btn g" style="margin:0 0 12px" onclick="ieRep()">▶ Послушать себя</button>'};m.start()}).catch(()=>{if($('#sst'))$('#sst').textContent='нет доступа к микрофону'})}
+   m.onstop=()=>{s.getTracks().forEach(t=>t.stop());if(!$('#srp'))return;if(ieRep.url)URL.revokeObjectURL(ieRep.url);ieRep.url=URL.createObjectURL(new Blob(ch,{type:m.mimeType||'audio/mp4'}));$('#srp').innerHTML='<button class="btn g" style="margin:0 0 12px" onclick="ieRep()">▶︎ Послушать себя</button>'};m.start()}).catch(()=>{if($('#sst'))$('#sst').textContent='нет доступа к микрофону'})}
 function ieRep(){stopAll();if(ieRep.url)new Audio(ieRep.url).play().catch(()=>{})}
 function ieSpeakEnd(){const al=IX.an.map(a=>a.t).filter(Boolean).join('. '),w=ieWc(al),tm=IX.an.filter(a=>a.t&&a.s&&!a.man),sec=tm.reduce((a,x)=>a+x.s,0),wpm=sec>=10?Math.round(tm.reduce((a,x)=>a+ieWc(x.t),0)/sec*60):0,ci=IX.st.findIndex(x=>x.k==='card'),cs=ci>=0?IX.an[ci].s:0,tip=[];
  if(wpm&&wpm<90)tip.push(`Темп ${wpm} слов в минуту, это медленно. Спокойная свободная речь — около 110–150.`);if(ci>=0&&cs&&cs<90)tip.push(`На карточке ты говорил ${Math.round(cs)} секунд. Тяни к двум минутам: добавь пример и чувства.`);
  if(w>40&&!/\b(because|although|however|for example|which|while)\b/i.test(al))tip.push('Нет сложных предложений. Добавляй because, which, although, for example.');
  ieFin(`<h2>Твои ответы</h2><div class="secs"><div><span>Сказано слов</span><b>${w}</b></div>${wpm?`<div><span>Слов в минуту</span><b>${wpm}</b></div>`:''}${cs?`<div><span>Карточка, секунд</span><b>${Math.round(cs)}</b></div>`:''}</div>${tip.length?`<ul class="tipl">${tip.map(t=>`<li>${esc(t)}</li>`).join('')}</ul>`:''}<div id="slt"></div>
- ${IX.st.map((x,i)=>`<div class="rv"><b>${esc(x.k==='card'?x.c.t:x.q)}</b><div class="en" style="margin-top:4px">${IX.an[i].t?esc(IX.an[i].t):'<span class="mut">нет текста ответа</span>'}</div>${x.k==='card'&&x.c.m?`<details class="ctx rule"><summary>Образец ответа</summary><div class="mdl" data-say="${esc(x.c.m)}">${esc(x.c.m)} 🔊</div></details>`:''}</div>`).join('')}
+ ${IX.st.map((x,i)=>`<div class="rv"><b>${esc(x.k==='card'?x.c.t:x.q)}</b><div class="en" style="margin-top:4px">${IX.an[i].t?esc(IX.an[i].t):'<span class="mut">нет текста ответа</span>'}</div>${x.k==='card'&&x.c.m?`<details class="ctx rule"><summary>Образец ответа</summary><div class="mdl" data-say="${esc(x.c.m)}">${esc(x.c.m)} <i class="ic spk"></i></div></details>`:''}</div>`).join('')}
  ${w>20?'<button class="btn g" style="margin-top:16px" onclick="ieAIS()">Скопировать запрос для ИИ-экзаменатора</button>':''}${ieCritHTML('S',1)}`);if(w>5)ltShow($('#slt'),al,true)}
 function ieAIS(){ieCopy(`You are a strict, experienced IELTS Speaking examiner. Below is a transcript of my answers made by speech recognition, so punctuation is missing and some words may be misheard. Give a band (half bands allowed) for Fluency and Coherence, Lexical Resource, Grammatical Range and Accuracy, and quote my words as evidence. You cannot hear my pronunciation, so do not score it. List my mistakes with corrections, show a better version of my two weakest answers, and say what would raise my band most. Do not inflate the score. Explain in Russian, keep examples in English.\n\n${IX.st.map((x,i)=>`${x.p}\nQ: ${x.q}\nA (${Math.round(IX.an[i].s)} s): ${IX.an[i].t||'(no answer)'}`).join('\n\n')}`)}
 
@@ -249,7 +243,7 @@ function ieMock(){const s=ieS(),m=s.mk,d=['L','R','W','S'].filter(k=>m[k]!=null)
  ${d.length?`<button class="btn g" style="margin-top:12px" onclick="ieS().mk={};save();ieMock();render()">Начать пробный заново</button>`:''}`)}
 
 /* ===== лексика и короткие тренажёры — через обычный плеер уроков ===== */
-function ieVoc(id){const v=IE_VOC.find(x=>x[0]===id);openSheet(`<h2>${v[1]}</h2><div class="wl">${IEW[id].map(w=>`<div class="wr" data-say="${esc(w.en)}"><span class="dot l${lvlOf(w.key)}"></span><div><b>${esc(w.en)}</b><small>${esc(w.ru)}</small><span class="vex">${esc(w.ex)}</span></div><span class="mut">🔊</span></div>`).join('')}</div><button class="btn" onclick="ieWords('${id}')">Учить</button>`)}
+function ieVoc(id){const v=IE_VOC.find(x=>x[0]===id);openSheet(`<h2>${v[1]}</h2><div class="wl">${IEW[id].map(w=>`<div class="wr" data-say="${esc(w.en)}"><span class="dot l${lvlOf(w.key)}"></span><div><b>${esc(w.en)}</b><small>${esc(w.ru)}</small><span class="vex">${esc(w.ex)}</span></div><span class="mut"><i class="ic spk"></i></span></div>`).join('')}</div><button class="btn" onclick="ieWords('${id}')">Учить</button>`)}
 function ieWords(id){const ws=IEW[id],nw=ws.filter(w=>!S.srs[w.key]).slice(0,8),use=nw.length>=3?nw:[...nw,...shuf(ws.filter(w=>!nw.includes(w)))].slice(0,8);
  startLesson({q:[...use.filter(w=>!S.srs[w.key]).map(exNew),...shuf(use).map(w=>exFill(w)),...shuf(use).map(w=>exFill(w,1))],review:1,ie:'w'})}
 function ieDrill(k){const q=shuf(k==='par'?IE_PAR:IE_LANG).slice(0,10).map(([s,a,d])=>({k:'choice',key:null,kind:k==='par'?'Перефразирование':'Язык эссе и графиков',title:k==='par'?'Где та же мысль другими словами?':'Выбери правильный вариант',sent:s,opts:shuf([a,...d.split('|')]),ans:a,sayAfter:k==='par'?a:s.replace('___',a)}));
