@@ -1,4 +1,4 @@
-// Раздел IELTS: цель, оценка по частям, план на день, тренажёры Listening / Reading / Writing / Speaking, пробный экзамен.
+// Раздел IELTS: цель, оценка по частям, тренажёры Listening / Reading / Writing / Speaking, пробный экзамен.
 // Данные пользователя — в S.ie (создаётся при первом открытии, старый прогресс не трогает).
 'use strict';
 const IESK={L:'Listening',R:'Reading',W:'Writing',S:'Speaking'},IERU={L:'аудирование',R:'чтение',W:'письмо',S:'речь'};
@@ -22,70 +22,45 @@ const ieMockDone=()=>{const m=(S.ie||{}).mk||{};return['L','R','W','S'].every(k=
 const ieAvg=bs=>ieR5(bs.reduce((a,b)=>a+b,0)/bs.length);
 const IE_CEFR={A1:['до 3',2.5],A2:['около 3.5',3.5],B1:['4–5',4.5],B2:['5.5–6.5',6],C1:['7–8',7.5]};
 function ieRec(r){const s=ieS();r.d=today();s.res.push(r);if(s.res.length>300)s.res.shift();save()}
-function ieMark(k){const s=ieS();if(s.pl&&s.pl.d===today()){s.pl.k[k]=1;save()}}
 function ieHook(L,acc){if(!S.ie)return;const s=ieS();if((L.iel||L.chk!==undefined)&&acc<80)L.hd=L.iel?'Урок пока не засчитан':'Проверка пока не сдана';
  if(L.iel){s.le[L.iel]=Math.max(s.le[L.iel]||0,acc);save();return acc>=80?'Урок засчитан, можно идти дальше по пути.':'Для зачёта нужно 80%. Перечитай правило и попробуй ещё раз.'}
  if(L.chk!==undefined){if(acc>=80){s.st[L.chk]=1;save();return`Этап засчитан. Дальше: «${esc(IE_PATH[L.chk+1].n)}».`}return'Нужно 80%. Повтори уроки этапа: ошибки ниже показывают, какие именно.'}
- if(L.drk){s.dl[L.drk]=Math.max(s.dl[L.drk]||0,acc);save()}
- if(L.ie)ieMark(L.ie);else if(L.unit||L.cp!==undefined||L.exam)ieMark('c')}
+ if(L.drk){s.dl[L.drk]=Math.max(s.dl[L.drk]||0,acc);save()}}
 
-/* ===== план на день: слабая часть чаще остальных; сначала те, по которым ещё нет оценки ===== */
-function iePlan(){const s=ieS();if(s.pl&&s.pl.d===today()&&'st' in s.pl)return s.pl;const nx=ieNow();
- const o=['L','R','W','S'].map(k=>[k,(ieBand(k)||{b:0}).b]).sort((a,b)=>a[1]-b[1]).map(x=>x[0]);
- const left=IE_VOC.map(v=>[v[0],IEW[v[0]].filter(w=>!S.srs[w.key]).length]).find(x=>x[1]);
- s.pl={d:today(),k:(s.pl&&s.pl.d===today()&&s.pl.k)||{},st:nx?nx.k:null,s:o[0]&&!ieBand(o[0])?o[0]:o[[0,1,0,2,3,0,1][today()%7]],v:left?left[0]:rnd(IE_VOC)[0],p:today()%2?'par':'lang'};save();return s.pl}
-function ieCourse(){const n=nextStep();if(!n)return['Повторение','карточки, которые пора вспомнить',"go('review')"];
- if(n.u)return[`Курс: ${n.u.t}`,`${n.b.lvl}, урок «${LESSONS[n.li].n}»`,`startUnitLesson('${n.u.id}',${n.li})`];
- return n.cp!==undefined?[`Контрольная ${n.cp+1}`,n.b.n,`openCheck(${n.cp})`]:[`Экзамен ${n.ex}`,EXF[n.ex],`openExam('${n.ex}')`]}
-function ieSetName(sk){const s=ieS(),x=ieNext(sk);return sk==='L'?`Part ${x.part}: ${x.t}`:sk==='R'?x.t:sk==='W'?(x.y?`эссе, ${x.y.toLowerCase()}`:x.t):x.t}
-function ieNext(sk){const s=ieS(),fresh=a=>a.find(x=>!s.done[x.id]&&!x.mock)||a.find(x=>!s.done[x.id])||a[today()%a.length];
- if(sk==='L')return fresh(IE_LIST);if(sk==='R')return fresh(IE_READ);if(sk==='S')return fresh(IE_S2);
- const one=s.type==='A'?IE_W1:IE_WG;return ieN('W')%3===2?fresh(one):fresh(IE_W2)}
 function ieGo(sk,id){closeSheet();if(sk==='L'||sk==='R')ieTest(sk,[id]);else if(sk==='W')ieWrite([id]);else ieSpeak(id)}
 
-/* ===== главный экран ===== */
-function vIelts(){const s=ieS(),bs={};['L','R','W','S'].forEach(k=>bs[k]=ieBand(k));const kn=Object.values(bs).filter(Boolean).map(x=>x.b),p=iePlan();
- const cf=IE_CEFR[S.plv],now=kn.length?ieAvg(kn):null,dl=s.date?Math.ceil((new Date(s.date+'T12:00')-Date.now())/864e5):null;
- const c=ieCourse(),vn=IE_VOC.find(v=>v[0]===p.v)[1];
- const it=[['s',`${IESK[p.s]}: ${IERU[p.s]}`,ieSetName(p.s),`ieGo('${p.s}','${ieNext(p.s).id}')`],['w',`Слова: ${vn}`,'8 слов в предложениях',`ieWords('${p.v}')`],
-  ['p',p.p==='par'?'Перефразирование':'Язык эссе и графиков','10 коротких заданий',`ieDrill('${p.p}')`],['c',c[0],c[1],c[2]]];
- const now0=ieNow(),S0=p.st&&ieStep(p.st);
- if(S0&&!S0.c)it[0]=['st',S0.n,'шаг пути: '+S0.d,S0.f];
- const pl=S.pl&&S.pl.d===today()?S.pl:{},SY=['sy','Скажи по-английски','10 фраз вслух','startSay(1)'],TK=['t','Разговор о себе','3 вопроса, отвечаешь вслух','startTalk(1)'];Object.assign(p.k,{g:pl.g,sy:pl.s,t:pl.t});
- if(now0&&IE_PATH[now0.i].c){const un=UNITS.filter(unitDone).length,
-   dl=now0.i===0?['be','beq','aan','pl','ps','psq'].slice(0,1+(un>>2)):now0.i===1?['ps','psq','pc','past','irr','cmp'].slice(0,3+Math.max(0,(un>>1)-9)):FOCUS,g=DRILLS.find(d=>d.id===dl[today()%dl.length]),due=dueKeys().length;
-  it.splice(0,4,it[3],['g',`Грамматика: ${g.n}`,`20 предложений, ${g.d}`,`startDrill('${g.id}',1)`],...(due?[['r','Повторение',`карточек: ${due}`,'startReview(dueKeys().slice(0,15))']]:[]),...(now0.i?[SY,TK]:[]))}
- /* объём плана зависит от выбранных минут в день */
- if(s.min<30)it.splice(2);else if(s.min>=60){[SY,TK].forEach(x=>it.some(y=>y[0]===x[0])||it.push(x));if(s.min>=90&&!it.some(y=>y[0]==='s'||y[0]==='st'))it.push(['s',`${IESK[p.s]}: ${IERU[p.s]}`,ieSetName(p.s),`ieGo('${p.s}','${ieNext(p.s).id}')`]);if(s.min>=90&&!it.some(y=>y[0]==='w'))it.push(['w',`Слова: ${vn}`,'8 слов в предложениях',`ieWords('${p.v}')`])}
- p.k.st=S0&&S0.ok?1:0;
- const dn=it.filter(x=>p.k[x[0]]).length,m=s.mk,mn=['L','R','W','S'].filter(k=>m[k]!=null);
+/* первая вкладка: только путь */
+function vIelts(){const al=IE_PATH.flatMap((_,i)=>ieSts(i)),dn=al.filter(x=>x.ok).length;
+ $('#view').innerHTML=`<header class="top"><div><div class="hello">Шаг за шагом</div><h1>Путь</h1></div><div class="stats"><div><b>${dn}/${al.length}</b>шагов</div><div><b>${streak()}</b>${days(streak())} подряд</div></div></header>
+ ${iePathHTML()}`}
+/* части экзамена и лексика: показываются в «Практике» */
+function iePracticeHTML(){const s=ieS(),m=s.mk,mn=['L','R','W','S'].filter(k=>m[k]!=null);
  const card=(k,t,d,f)=>`<button onclick="${f}"><b>${t}</b><small>${d}</small></button>`;
- $('#view').innerHTML=`<header class="top"><div><div class="hello">${dl!==null&&dl>=0?`до экзамена ${dl} ${days(dl)}`:'Подготовка к экзамену'}</div><h1 class="road">Road to IELTS ${ieF(s.goal)}</h1></div><div class="stats"><div><b>${streak()}</b>${days(streak())} подряд</div><div><b>${todayXP()}/${S.goal}</b>XP сегодня</div></div></header>
- ${isNew()?`<section class="today l-A2"><div class="nt">Весь путь открыт</div><p class="mut" style="margin:-6px 0 14px;font-size:15px">Иди по этапам от A1 или начни с любого. Тест на уровень по желанию: он подскажет, откуда начать.</p><button class="go" onclick="beginZero();startUnitLesson(UNITS[0].id,0)">Начать с первого урока</button><button class="lnk" style="margin-left:14px" onclick="startPlacement()">Пройти тест</button></section>`:''}
- <section class="today l-A2"><div class="bandrow"><div><b>${ieF(now)}</b><small>${now===null?'балла пока нет':kn.length<4?`сейчас, по ${kn.length} из 4 частей`:'сейчас, примерно'}</small></div><div><b>${ieF(s.goal)}</b><small>цель</small></div><button class="pill" style="margin-left:auto" onclick="ieGoal()">Настроить</button></div>
- <div class="lad">${['L','R','W','S'].map(k=>`<button onclick="ieSheet('${k}')"><span>${IESK[k]}</span><span class="tk">${bs[k]?`<i class="${bs[k].n<20?'low':''}" style="width:${bs[k].b/9*100}%"></i>`:''}<u style="left:${s.goal/9*100}%"></u></span><em>${bs[k]?ieF(bs[k].b):'—'}</em></button>`).join('')}</div>
- <p class="mut" style="font-size:13px;margin:8px 0 0">${now===null&&cf?`Твой уровень ${esc(S.plv)} — это обычно ${cf[0]} балла. Сделай по одному заданию из каждой части, и появится оценка.`:kn.length&&kn.length<4?`Ещё без оценки: ${['L','R','W','S'].filter(k=>!bs[k]).map(k=>IESK[k]).join(', ')}. После них станет видно, сколько осталось до цели.`:ieAdvice(now,dl)}</p></section>
- <div class="sec">План на сегодня, ${dn} из ${it.length}</div><div class="plan">${it.map((x,i)=>`<button class="li" onclick="${x[3]}"><span class="k">${i+1}</span><div><b>${esc(x[1])}</b><small>${esc(x[2])}</small></div><span class="chk ${p.k[x[0]]?'on':''}">${p.k[x[0]]?'✓':''}</span></button>`).join('')}</div>
- ${iePathHTML()}
- <div class="sec">Свободная практика: части экзамена</div><div class="trn">${card('L','Listening',`${IE_LIST.length} аудио с вопросами`,"ieSheet('L')")}${card('R','Reading',`${IE_READ.length} текстов с вопросами`,"ieSheet('R')")}${card('W','Writing','эссе, графики, письма',"ieSheet('W')")}${card('S','Speaking',`${IE_S2.length} карточек и вопросы`,"ieSheet('S')")}</div>
+ return`<div class="sec">Экзамен IELTS: по частям</div><div class="trn">${card('L','Listening',`${IE_LIST.length} аудио с вопросами`,"ieSheet('L')")}${card('R','Reading',`${IE_READ.length} текстов с вопросами`,"ieSheet('R')")}${card('W','Writing','эссе, графики, письма',"ieSheet('W')")}${card('S','Speaking',`${IE_S2.length} карточек и вопросы`,"ieSheet('S')")}</div>
  <button class="card rowcard" onclick="ieMock()"><span class="num">${mn.length}/4</span><div><b>Пробный экзамен</b><small>${mn.length===4?`итог ${ieF(ieAvg(mn.map(k=>m[k])))}, можно пройти заново`:'все части на время, можно сдавать в разные дни'}</small></div><span class="arr">›</span></button>
  <div class="sec">Лексика по темам</div><div class="toc">${IE_VOC.map(v=>{const n=IEW[v[0]].filter(w=>S.srs[w.key]).length;return`<button class="unit" onclick="ieVoc('${v[0]}')"><span class="b"><b>${v[1]}</b><small>${IEW[v[0]].slice(0,3).map(w=>w.en).join(', ')}…</small></span><span class="st ${n===IEW[v[0]].length?'ok':''}">${n}/${IEW[v[0]].length}</span></button>`}).join('')}</div>
  <div class="sec">Язык экзамена</div><div class="trn">${card('','Перефразирование','найди ту же мысль другими словами',"ieDrill('par')")}${card('','Язык эссе и графиков','предлоги, связки, типичные ошибки',"ieDrill('lang')")}</div>
- ${s.res.length?`<div class="sec">Последние результаты</div><div class="secs">${s.res.slice(-6).reverse().map(r=>`<div><span>${IESK[r.s]}<small style="display:block">${esc(r.t||'')}${r.rep?', повтор':''}</small></span><b>${r.n?`${r.ok}/${r.n}`:ieF(r.b)}</b></div>`).join('')}</div>`:''}
- <button class="card rowcard" onclick="ieManual()"><span class="num">＋</span><div><b>Внести балл с другого пробника</b><small>официальный тест точнее, план учтёт его</small></div><span class="arr">›</span></button>
  <div class="sec">Официальные материалы</div><div class="toc">${[['Примеры заданий IELTS','ielts.org','https://ielts.org/take-a-test/preparation-resources/sample-test-questions'],['Подготовка IDP','ielts.idp.com','https://ielts.idp.com/prepare'],['British Council','takeielts.britishcouncil.org','https://takeielts.britishcouncil.org/']].map(x=>`<a class="alink" href="${x[2]}" target="_blank" rel="noopener"><div><b>${x[0]}</b><small>${x[1]}</small></div><span class="mut">↗</span></a>`).join('')}</div>
  <p class="mut" style="font-size:13px;margin:14px 2px">Баллы здесь приблизительные: задания авторские, а настоящий балл ставит только центр IELTS. Перед экзаменом обязательно пройди официальный пробник.</p>`}
+/* балл и цель: показываются в «Прогрессе» */
+function ieScoreHTML(){const s=ieS(),bs={};['L','R','W','S'].forEach(k=>bs[k]=ieBand(k));const kn=Object.values(bs).filter(Boolean).map(x=>x.b);
+ const cf=IE_CEFR[S.plv],now=kn.length?ieAvg(kn):null,dl=s.date?Math.ceil((new Date(s.date+'T12:00')-Date.now())/864e5):null;
+ return`<div class="sec">Балл IELTS${dl!==null&&dl>=0?`, до экзамена ${dl} ${days(dl)}`:''}</div>
+ <section class="today l-A2"><div class="bandrow"><div><b>${ieF(now)}</b><small>${now===null?'балла пока нет':kn.length<4?`сейчас, по ${kn.length} из 4 частей`:'сейчас, примерно'}</small></div><div><b>${ieF(s.goal)}</b><small>цель</small></div><button class="pill" style="margin-left:auto" onclick="ieGoal()">Настроить</button></div>
+ <div class="lad">${['L','R','W','S'].map(k=>`<button onclick="ieSheet('${k}')"><span>${IESK[k]}</span><span class="tk">${bs[k]?`<i class="${bs[k].n<20?'low':''}" style="width:${bs[k].b/9*100}%"></i>`:''}<u style="left:${s.goal/9*100}%"></u></span><em>${bs[k]?ieF(bs[k].b):'—'}</em></button>`).join('')}</div>
+ <p class="mut" style="font-size:13px;margin:8px 0 0">${now===null&&cf?`Твой уровень ${esc(S.plv)} — это обычно ${cf[0]} балла. Сделай по одному заданию из каждой части, и появится оценка.`:kn.length&&kn.length<4?`Ещё без оценки: ${['L','R','W','S'].filter(k=>!bs[k]).map(k=>IESK[k]).join(', ')}. После них станет видно, сколько осталось до цели.`:ieAdvice(now,dl)}</p></section>
+ ${s.res.length?`<div class="sec">Последние результаты</div><div class="secs">${s.res.slice(-6).reverse().map(r=>`<div><span>${IESK[r.s]}<small style="display:block">${esc(r.t||'')}${r.rep?', повтор':''}</small></span><b>${r.n?`${r.ok}/${r.n}`:ieF(r.b)}</b></div>`).join('')}</div>`:''}
+ <button class="card rowcard" onclick="ieManual()"><span class="num">＋</span><div><b>Внести балл с другого пробника</b><small>официальный тест точнее</small></div><span class="arr">›</span></button>`}
 function ieAdvice(now,dl){const s=ieS();if(now===null)return'Сделай по одному заданию из каждой части, и появится оценка.';const g=s.goal-now;
  if(g<=0)return'Ты на уровне цели. Закрепи результат пробным экзаменом и официальным пробником.';
  const h=Math.round(g*180/10)*10,w=Math.ceil(h/(s.min*7/60));let t=`До цели ${g.toFixed(1)} балла. Грубый ориентир — ${h} часов занятий, при ${s.min} минутах в день это около ${w>=9?Math.round(w/4.3)+' мес.':w+' нед.'}`;
  if(dl>0&&dl/7<w){const need=Math.ceil(h*60/dl/10)*10;t+=need<=240?` До экзамена меньше: нужно примерно ${need} минут в день.`:' До экзамена меньше времени: перенеси дату или снизь цель.'}return t}
-function ieGoal(){const s=ieS();openSheet(`<h2>Цель IELTS</h2><p class="mut" style="font-size:15px;margin-top:0">Здесь ты говоришь приложению, к чему готовишься. От этого зависят план на день и прогноз.</p>
+function ieGoal(){const s=ieS();openSheet(`<h2>Цель IELTS</h2><p class="mut" style="font-size:15px;margin-top:0">Здесь ты говоришь приложению, к чему готовишься. От этого зависит прогноз.</p>
  <div class="sec">Общий балл</div><div class="seg" style="flex-wrap:wrap;margin:0">${[5,5.5,6,6.5,7,7.5,8].map(g=>`<button class="${s.goal===g?'on':''}" onclick="ieSet('goal',${g})">${g.toFixed(1)}</button>`).join('')}</div><p class="mut" style="font-size:14px;margin:8px 2px 0">Это жёлтая отметка на шкалах: видно, какой части до неё не хватает. Нужный балл смотри в требованиях вуза или визы.${s.goal>=7?' Для 7.0 и выше пройди в пути и последний этап, C1.':''}</p>
  <div class="sec">Вид экзамена</div><div class="seg" style="margin:0">${[['A','Academic'],['G','General Training']].map(g=>`<button class="${s.type===g[0]?'on':''}" onclick="ieSet('type','${g[0]}')">${g[1]}</button>`).join('')}</div><small style="display:block;margin-top:6px">${s.type==='A'?'Для учёбы в вузе. Task 1 — описание графика.':'Для работы и переезда. Task 1 — письмо. Тексты для чтения в приложении академические, они труднее, чем в General.'}</small>
  <div class="sec">Дата экзамена, если знаешь</div><input type="date" style="margin:0" value="${esc(s.date)}" onchange="ieS().date=this.value;save()">
  <p class="mut" style="font-size:14px;margin:8px 2px 0">Приложение посчитает, сколько дней осталось и хватит ли времени. Не знаешь дату, оставь пустой.</p>
  <div class="sec">Сколько минут в день</div><div class="seg" style="margin:0 0 18px">${[15,30,60,90,120].map(g=>`<button class="${s.min===g?'on':''}" onclick="ieSet('min',${g})">${g}</button>`).join('')}</div>
- <p class="mut" style="font-size:14px;margin:-8px 2px 18px">От этого зависит, сколько заданий будет в плане на день: сейчас ${s.min<30?'2 коротких':s.min<60?'обычный набор':s.min<90?'обычный набор и устная практика':'самый полный набор'}.</p>
  <button class="btn" onclick="closeSheet();render()">Готово</button>`)}
 function ieSet(k,v){ieS()[k]=v;save();const y=$('#sc').scrollTop;ieGoal();$('#sc').scrollTop=y}
 function ieManual(){openSheet(`<h2>Балл с пробника</h2><label class="mut">Часть<select id="mns">${Object.keys(IESK).map(k=>`<option value="${k}">${IESK[k]}</option>`).join('')}</select></label>
@@ -111,11 +86,10 @@ const ieSts=i=>IE_PATH[i].s.map(k=>({k,...ieStep(k)}));
 /* этапы A1–B1 закрываются юнитами и экзаменом, этапы IELTS — проверкой на 80% (её можно сдать и сразу, если уже умеешь) */
 const iePassed=i=>IE_PATH[i].c||IE_PATH[i].end?ieSts(i).every(x=>x.ok):!!ieS().st[i];
 const ieCurSt=()=>{const i=IE_PATH.findIndex((_,i)=>!iePassed(i));return i<0?IE_PATH.length:i};
-function ieNow(){const i=ieCurSt();if(i>=IE_PATH.length)return null;const L=ieSts(i),x=L.find(x=>!x.ok&&(IE_PATH[i].c||!x.c))||L.find(x=>!x.ok);return x?{...x,i}:{k:null,i}}
 const ieStepsHTML=i=>ieSts(i).map(x=>`<button class="li" onclick="${x.f}"><div><b>${esc(x.n)}</b><small>${esc(x.d)}</small></div><span class="chk ${x.ok?'on':''}">${x.ok?'✓':''}</span></button>`).join('');
 function ieChkBtn(i){if(IE_PATH[i].c||IE_PATH[i].end||iePassed(i))return'';const all=ieSts(i).every(x=>x.ok);return`<button class="btn ${all?'':'g'}" style="margin-top:10px" onclick="ieChk(${i})">${all?'Проверка этапа: закончить этап':'Уже умею: сдать проверку этапа'}</button>`}
 function iePathHTML(){const c=ieCurSt(),al=IE_PATH.flatMap((_,i)=>ieSts(i)),dn=al.filter(x=>x.ok).length,pl=UNITS.some(u=>U(u.id).placed);
- return`<div class="sec">Путь с нуля до IELTS: ${dn} из ${al.length} шагов</div><div class="meter" style="margin:0 2px 12px"><i style="width:${dn/al.length*100}%;background:var(--A2)"></i></div>${pl?`<div class="card" style="margin-bottom:12px"><p style="margin:0 0 10px;font-size:15px">Галочки на первых этапах поставил тест на уровень. Можно снять их и пройти всё самому.</p><button class="btn" onclick="ieZero()">Начать с самого начала</button></div>`:''}<div class="toc path">${IE_PATH.map((p,i)=>{const L=ieSts(i),n=L.filter(x=>x.ok).length;
+ return`<div class="meter" style="margin:0 2px 12px"><i style="width:${dn/al.length*100}%;background:var(--A2)"></i></div>${pl?`<div class="card" style="margin-bottom:12px"><p style="margin:0 0 10px;font-size:15px">Галочки на первых этапах поставил тест на уровень. Можно снять их и пройти всё самому.</p><button class="btn" onclick="ieZero()">Начать с самого начала</button></div>`:''}<div class="toc path">${IE_PATH.map((p,i)=>{const L=ieSts(i),n=L.filter(x=>x.ok).length;
   return`<button class="unit ${i===c?'cur':''}" onclick="ieStage(${i})"><span class="n">${i+1}</span><span class="b"><b>${p.n}</b><small>${p.d}</small></span><span class="st ${iePassed(i)?'ok':''}">${iePassed(i)?'✓':n+'/'+L.length}</span></button>${i===c?`<div class="stp">${ieStepsHTML(i)}${ieChkBtn(i)}</div>`:''}`}).join('')}</div>`}
 function ieStage(i){const c=ieCurSt(),p=IE_PATH[i];openSheet(`<small>Этап ${i+1} из ${IE_PATH.length}</small><h2 style="margin:4px 0 6px">${p.n}</h2><p class="mut" style="font-size:15px;margin-top:0">${p.d}</p>${ieStepsHTML(i)}${ieChkBtn(i)}${IE_PATH[i].c&&i<c&&UNITS.some(u=>U(u.id).placed)?'<button class="btn" style="margin-top:12px" onclick="ieZero()">Снять галочки и начать с юнита 1</button>':''}`)}
 function ieZero(){if(!confirm('Начать курс с юнита 1? Юниты, которые засчитал тест, станут непройденными. То, что ты прошёл сам, XP, серия и баллы IELTS останутся.'))return;closeSheet();unplace();S.placed=0;if(S.ie)S.ie.pl=null;save();render();$('#view').scrollTop=0;toast('Путь начинается с юнита 1')}
@@ -191,7 +165,7 @@ function ieEnd(){const tot=IX.sets.reduce((a,s)=>a+s.q.length,0),got=IX.a.flat()
    r+=`<div class="rv"><div class="en">${esc(q[0]==='head'?'Абзац '+q[1]:q[1].replace('___','…'))}</div><div class="r ${g?'ok':'bad'}">${g?'Верно: '+esc(an):`${esc(sh(v))} → ${esc(an)}`}</div><div class="mut">${esc(q[q.length-1])}</div></div>`});
   ieRec({s:sk,id:x.id,t:x.t,ok:o,n:x.q.length,...(s.done[x.id]?{rep:1}:{})});s.done[x.id]=o+'/'+x.q.length;ok+=o;
   h+=`<details class="rvs" ${IX.sets.length===1?'open':''}><summary>${esc(x.t)}: ${o} из ${x.q.length}</summary>${r}<details class="ctx"><summary>${sk==='R'?'Текст':'Расшифровка записи'}</summary>${sk==='R'?ieText(x):`<div class="psgx" style="margin-top:10px">${x.s.map(l=>`<p data-v="${l[0]==='f'?'':l[0]}" data-say="${esc(l[1])}"><span>${esc(l[1])}</span></p>`).join('')}</div><small>Нажми на реплику, чтобы услышать её ещё раз.</small>`}</details></details>`});
- const b=ieRaw(sk,Math.round(ok/tot*40));if(IX.mock)s.mk[sk]=b;ieMark('s');addXP(ok);sfx('win');save();
+ const b=ieRaw(sk,Math.round(ok/tot*40));if(IX.mock)s.mk[sk]=b;addXP(ok);sfx('win');save();
  const weak=Object.entries(s.ty).filter(([k,v])=>k[0]===sk&&v[1]>=5&&v[0]/v[1]<.6).sort((a,b)=>a[1][0]/a[1][1]-b[1][0]/b[1][1])[0];
  ieFin(`<div class="bigb">${ieF(b)}</div><p style="margin:8px 0 4px"><b>${ok} из ${tot}</b>, +${ok} XP</p><p class="mut" style="margin:0 0 6px;font-size:14px">${tot<40?'Балл приблизительный: на экзамене 40 вопросов.':'Балл приблизительный: тексты здесь короче, чем на экзамене.'}${weak?` Слабее всего идёт тип «${IETY[weak[0].slice(2)]}».`:''}</p>${h}`)}
 function ieFin(h){IX.fin=1;IX.min=0;$('#ixt').textContent='';ieBody([h],'','<button class="btn" onclick="ieClose()">Готово</button>')}
@@ -224,7 +198,7 @@ function ieAI(i){const x=IX.ts[i],c=x.ch;ieCopy(x.mini?`You are an experienced I
 function ieCritHTML(sk,n){return`<div class="card" style="margin-top:18px"><b>Оценка по критериям</b><p class="mut" style="font-size:14px;margin:6px 0 0">Телефон сам балл за ${sk==='W'?'письмо':'речь'} поставить не может. Отправь ответ ИИ по кнопке выше и внеси его баллы или оцени себя по описаниям.</p>
  ${[...Array(n)].map((_,t)=>`<div class="crit">${n>1?`<div class="sec">Task ${IX.ts[t].k}</div>`:''}${IE_CRIT[sk].map((c,i)=>`<label>${c[0]}<select data-c="${t}">${'<option value="">не выбрано</option>'+[4,4.5,5,5.5,6,6.5,7,7.5,8,8.5,9].map(b=>`<option value="${b}">${b.toFixed(1)}${b%1?'':b<9?' — '+c[1][b-4]:''}</option>`).join('')}</select></label>`).join('')}</div>`).join('')}<button class="btn" style="margin-top:16px" onclick="ieCritSave()">Сохранить балл</button></div>`}
 function ieCritSave(){const sk=IX.kind,n=sk==='W'?IX.ts.length:1,bs=[];for(let t=0;t<n;t++){const v=[...document.querySelectorAll(`[data-c="${t}"]`)].map(x=>+x.value);if(v.some(x=>!x)){toast('Выбери балл по каждому критерию');return}bs.push(v.reduce((a,b)=>a+b,0)/4)}
- const b=ieR5(n>1?(bs[0]+bs[1]*2)/3:bs[0]),s=ieS(),ids=sk==='W'?IX.ts.map(x=>x.id):[IX.id];ieRec({s:sk,id:ids[0],t:IX.mock?'пробный экзамен':IX.rt||IX.t,b});ids.forEach((i,j)=>{s.done[i]=ieF(ieR5(bs[j]))});if(sk==='W')ids.forEach(i=>delete s.dr[i]);if(IX.mock)s.mk[sk]=b;ieMark('s');addXP(30);sfx('win');toast(`${IESK[sk]}: ${ieF(b)}, +30 XP`);ieClose()}
+ const b=ieR5(n>1?(bs[0]+bs[1]*2)/3:bs[0]),s=ieS(),ids=sk==='W'?IX.ts.map(x=>x.id):[IX.id];ieRec({s:sk,id:ids[0],t:IX.mock?'пробный экзамен':IX.rt||IX.t,b});ids.forEach((i,j)=>{s.done[i]=ieF(ieR5(bs[j]))});if(sk==='W')ids.forEach(i=>delete s.dr[i]);if(IX.mock)s.mk[sk]=b;addXP(30);sfx('win');toast(`${IESK[sk]}: ${ieF(b)}, +30 XP`);ieClose()}
 function ieChart(c){const col=['var(--A2)','var(--B1)','var(--A1)'];if(c.y==='table')return`<div class="chx"><table><tr><th></th>${c.x.map(x=>`<th>${x}</th>`).join('')}</tr>${c.s.map(([n,v])=>`<tr><td>${n}</td>${v.map(a=>`<td>${a}%</td>`).join('')}</tr>`).join('')}</table></div>`;
  const W=340,H=210,l=30,b=24,t=14,mx=Math.ceil(Math.max(...c.s.flatMap(x=>x[1]))/20)*20,y=v=>t+(H-t-b)*(1-v/mx),sw=(W-l-6)/c.x.length;let g='';
  for(let v=0;v<=mx;v+=20)g+=`<line x1="${l}" x2="${W}" y1="${y(v)}" y2="${y(v)}" stroke="var(--line)"/><text x="${l-5}" y="${y(v)+4}" text-anchor="end" font-size="11" fill="var(--mut)">${v}</text>`;

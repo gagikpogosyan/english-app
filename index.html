@@ -920,7 +920,7 @@ const ICONS={ielts:'<path d="M12 4 2 9l10 5 10-5zM6 11.5V17c3.5 2.7 8.5 2.7 12 0
  review:'<path d="M20 12a8 8 0 1 1-2.34-5.66M20 4v5h-5"/>',
  dict:'<path d="M9 6h12M9 12h12M9 18h12M4 6h.01M4 12h.01M4 18h.01"/>',
  me:'<path d="M4 20V11M10 20V4M16 20v-6M21 20H3"/>'};
-const TABS=[['ielts','IELTS'],['home','Курс'],['video','Видео'],['tests','Задания'],['review','Практика'],['dict','Словарь'],['me','Прогресс']];
+const TABS=[['ielts','Путь'],['home','Курс'],['video','Видео'],['tests','Задания'],['review','Практика'],['dict','Словарь'],['me','Прогресс']];
 $('#tabs').className='glass';$('#tabs').innerHTML='<i id="tind"></i>'+TABS.map(t=>`<button data-t="${t[0]}"><svg viewBox="0 0 24 24">${ICONS[t[0]]}</svg><span>${t[1]}</span></button>`).join('');
 $('#tabs').onclick=e=>{const b=e.target.closest('button');if(b)go(b.dataset.t)};
 let tab='ielts';
@@ -1034,6 +1034,7 @@ function vReview(){const due=dueKeys(),keys=Object.keys(S.srs).filter(item),weak
  ${hardWords().length&&canMic()?`<button class="card rowcard" onclick="trainer('hard')"><span class="num">${hardWords().length}</span><div><b>Трудные для произношения слова</b><small>${esc(hardWords().slice(0,5).join(', '))} — телефон их часто не распознаёт</small></div><span class="arr">›</span></button>`:''}
  <button class="card rowcard" onclick="errSheet()"><span class="num" style="color:var(--bad)">${errKeys().length}</span><div><b>Работа над ошибками</b><small>${errKeys().length?'все твои ошибки и слабые темы':'ошибок нет'}</small></div><span class="arr">›</span></button>
  <button class="card rowcard" onclick="startReview(shuf(Object.keys(S.srs).filter(item)).slice(0,10))" ${keys.length?'':'disabled style="opacity:.5"'}><span class="num">10</span><div><b>Свободная тренировка</b><small>случайные карточки из изученного (${keys.length})</small></div><span class="arr">›</span></button>
+ ${iePracticeHTML()}
  <div class="card"><b>Как это работает</b><p class="mut" style="margin:6px 0 0;font-size:14px">Каждый верный ответ отодвигает следующий повтор: 1, 3, 7, 14, 30, 60 дней. Ошибка возвращает карточку в начало. Так слова переходят в долговременную память.</p></div>`}
 function startDrill(id,pl){startLesson({q:drillSession(id),review:1,label:'drill',plan:pl?'g':0})}
 function startDialog(i){startLesson({q:dialogSession(DIALOGS[i]),review:1,label:'dialog'})}
@@ -1111,6 +1112,7 @@ function vMe(){const keys=Object.keys(S.srs).filter(item);const words=keys.filte
  <div class="grid"><div class="stat"><b>${streak()}</b><span>${days(streak())} подряд, рекорд ${S.best}</span></div><div class="stat"><b>${S.xp}</b><span>XP всего</span></div>
  <div class="stat"><b>${learned}<small style="font-size:16px"> / ${words.length}</small></b><span>слов выучено надолго</span></div><div class="stat"><b>${acc}%</b><span>точность ответов</span></div></div>
  <div class="card"><b>Уровень</b><div style="margin-top:8px">${Object.keys(LV).filter(l=>UNITS.some(u=>u.lvl===l)).map(l=>{const us=UNITS.filter(u=>u.lvl===l);return`<small>${l}, ${LV[l]}: ${pc(us)}%${exBest(l)!==undefined?`, экзамен ${exBest(l)}%${exPass(l)?' — сдан':''}`:''}</small><div class="meter l-${l}"><i style="width:${pc(us)}%;background:var(--lv)"></i></div>`}).join('')}<small>Контрольных сдано: ${BLOCKS.filter(b=>cpPass(b.i)).length} из ${BLOCKS.length}. </small><small>Юнитов пройдено: ${done} из ${UNITS.length}</small></div></div>
+ ${ieScoreHTML()}
  <div class="card"><b>Достижения</b> <small>${ACH.filter(a=>a[3]()).length} из ${ACH.length}</small><div class="badges">${ACH.map(a=>`<div class="bdg ${a[3]()?'on':''}"><b>${a[0]}</b>${esc(a[1])}<br><small>${esc(a[2])}</small></div>`).join('')}</div></div>
  <div class="card"><b>XP за неделю</b><div class="bars">${ds.map(d=>`<div><small>${d[1]||''}</small><i class="${d[1]?(d[1]>=S.goal?'g':''):'z'}" style="height:${Math.max(3,d[1]/mx*86)}px"></i><small class="mut">${d[0]}</small></div>`).join('')}</div><small>жёлтым — дни, когда цель выполнена</small></div>
  <div class="card"><b>Цель на день</b><div class="seg">${[10,20,30,50].map(g=>`<button class="${S.goal===g?'on':''}" onclick="S.goal=${g};save();render()">${g} XP</button>`).join('')}</div><small style="display:block;margin-top:8px">${{10:'Лёгкая, около 5 минут',20:'Обычная, около 10 минут',30:'Серьёзная, около 15 минут',50:'Интенсив, около 25 минут'}[S.goal]||''}</small></div>
