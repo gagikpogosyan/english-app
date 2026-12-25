@@ -33,7 +33,8 @@ input::placeholder,textarea::placeholder{color:var(--mut);opacity:1}
 /* нижняя панель */
 #tabs{left:16px;right:16px;height:66px;padding:0 4px;border-radius:33px;background:var(--p-bar);-webkit-backdrop-filter:blur(26px) saturate(1.7);backdrop-filter:blur(26px) saturate(1.7);border:0;box-shadow:0 12px 34px var(--p-sh),inset 0 0 0 1px var(--line)}
 #tabs button{justify-content:center;gap:4px;padding:0;font-size:11px;font-weight:500;letter-spacing:0}
-#tabs button.on{color:var(--p-acc)}#tabs button.on svg{transform:none}
+#tabs button svg{box-sizing:content-box;padding:4px 15px;border-radius:16px;transition:background-color .2s}
+#tabs button.on{color:var(--tx);font-weight:700}#tabs button.on svg{transform:none;background:var(--mid);color:#fff}
 #tind{display:none}
 
 /* страницы */
@@ -152,6 +153,14 @@ select{width:100%;min-height:50px;margin-top:8px;padding:10px 14px;background:va
 .tqsay{min-width:40px;min-height:40px}
 .tg{height:32px;border-radius:16px}.tg::after{top:4px}.tg::before{content:"";position:absolute;inset:-6px}
 .rbtn{border:0;border-radius:18px}.rbtn .ic{width:18px;height:18px;border-radius:0;background:currentColor;animation:none;margin:0 2px 0 0}
+/* найди ошибку: предложение из слов-кнопок */
+.fxw{display:flex;flex-wrap:wrap;gap:6px 4px;margin:4px -8px 0}.fxw button{min-height:46px;padding:4px 8px;border:0;border-radius:12px;background:rgba(255,255,255,.1);color:#fff;font:500 25px/1.3 var(--sans);letter-spacing:-.02em}
+.fxw .sel{background:#fff;color:var(--inkc)}.fxw .bad{background:#ffd9d4;color:#8a1810}.fxw .ok{background:var(--lite);color:var(--inkc)}
+/* слабые места */
+.wk{display:flex;flex-wrap:wrap;align-items:flex-end;justify-content:space-between;gap:6px 12px;padding:14px 0 0}.wk>div{flex:1 1 60%;min-width:0}.wk b{display:block;font-weight:500;font-size:16px;line-height:1.3}.wk small{display:block;margin-top:2px}.wk span{font-size:14px;color:var(--mut)}
+.wk i{flex:0 0 100%;height:5px;border-radius:3px;background:var(--p-soft)}.wk u{display:block;height:100%;border-radius:3px;background:var(--p-acc)}
+.trn .wide{grid-column:1/-1}
+
 /* итог */
 .done{padding-top:8px}.done .big{font-weight:600;letter-spacing:-.05em}
 .finpic{height:min(46vh,400px);margin:-30px -24px 0;overflow:hidden;position:relative;background:var(--img) 50% 30%/cover}

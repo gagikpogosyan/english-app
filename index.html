@@ -345,6 +345,7 @@ select{width:100%;background:var(--card);border:1.5px solid var(--line);color:va
 <script src="ielts_data.js"></script>
 <script src="ielts_path.js"></script>
 <script src="ielts.js"></script>
+<script src="skills.js"></script>
 <script src="ui.js"></script>
 <script src="video.js"></script>
 <script src="video_ex.js"></script>
@@ -625,12 +626,12 @@ function buildLesson(u,li){let q=[];const note={k:'note',u,li};
  if(li===0||li===2){const part=li?u.words.slice(12):u.words.slice(0,12),nw=part.filter(w=>!(S.srs[w.key]&&S.srs[w.key].b>=3)),ws=shuf(nw.length>=4?nw:part);
   q=[note,{k:'vocab',u,ws:part},...ws.map(exWordT),...(li?[exMatch(part),...shuf(u.ord.slice(5)).slice(0,3).map(exSayO)]:shuf(u.ord.slice(0,5)).slice(0,2).map(exSayO))]}
  else if(li===1)q=[note,{k:'theory',u},...shuf(u.gram.slice(0,9)).map(exGramT),...genItems(u,3).map(exGramT),...shuf(u.ord.slice(0,5)).slice(0,2).map(exTypeS)];
- else if(li===3)q=[note,...shuf([...u.gram.slice(9).map(exGramT),...genItems(u,5).map(exGramT),...shuf(u.gram.slice(0,9)).slice(0,genItems(u,1).length?2:4).map(exGramT)]),...shuf(u.ord).slice(0,4).map(exTypeS),exDict(rnd(u.ord).en)];
+ else if(li===3)q=[note,...shuf([...u.gram.slice(9).map((g,i)=>i%2&&exFix(g)||exGramT(g)),...genItems(u,5).map(exGramT),...shuf(u.gram.slice(0,9)).slice(0,genItems(u,1).length?2:4).map(exGramT)]),...shuf(u.ord).slice(0,4).map(exTypeS),exDict(rnd(u.ord).en)];
  else if(li===4)q=[note,...shuf(u.ord).slice(0,8).map(exSayO),exWrite(u)];
  else if(li===5){const tx=u.tx;if(!tx)return buildLesson(u,4);const ss=shuf(tx.s);
   q=[note,...textSession(tx,'listen'),exRetell(tx),exShadow(ss[1].en,ss[1].ru),canMic()?exSpeak(ss[0].en,ss[0].ru,null,'Прочитай вслух'):exDict(ss[0].en,null)]}
  else if(li===6){const pool=TALK.filter(t=>t[3]===u.lvl),own=UTALK[u.id]||[],ds=DIALOGS.filter(d=>d.lvl===u.lvl);
-  q=[note,...own.map(t=>exTalk([...t,u.lvl])),...shuf(pool).slice(0,Math.max(1,3-own.length)).map(exTalk),...(ds.length?dialogSession(ds[u.ui%ds.length]):[])]}
+  q=[note,...own.map(t=>exTalk([...t,u.lvl])),...shuf(pool).slice(0,Math.max(1,3-own.length)).map(exTalk),...lineTasks(u.lvl,ds.length?DIALOGS.indexOf(ds[u.ui%ds.length]):-1),...(ds.length?dialogSession(ds[u.ui%ds.length]):[])]}
  else q=[note,...shuf([...shuf(u.gram).slice(0,6).map(exGramT),...genItems(u,2).map(exGramT),...shuf(u.words).slice(0,5).map(exWordT),...shuf(u.ord).slice(0,3).map(exTypeS),exDict(rnd(u.ord).en),...(u.tx?shuf(u.tx.q).slice(0,2).map(x=>exQ(x,u.tx,'read')):[])])];
  return q.filter(Boolean).map(e=>e.k==='note'||e.k==='theory'?e:{...e,u:e.u||u})}
 function speakScore(target,heard){const t=norm(target).split(' '),h=norm(heard).split(' '),used=new Set(),hit=t.map(w=>{const i=h.findIndex((x,j)=>x===w&&!used.has(j));if(i>=0){used.add(i);return 1}return 0});return{p:hit.reduce((a,b)=>a+b,0)/t.length,hit}}
@@ -720,20 +721,22 @@ function showEx(){if(L.q[L.i]&&L.q[L.i].k==='gate'){plGate();return next()}stopA
  if(e.ctx)h+=e.ctx.mode==='listen'?`<div class="ctx"><button class="ctxplay" id="ctxp"><i>▶︎</i><span>Прослушать текст «${esc(e.ctx.tx.t)}» ещё раз</span></button></div>`
   :`<details class="ctx"${L.text?' open':''}><summary>Текст «${esc(e.ctx.tx.t)}»</summary>${passageHTML(e.ctx.tx,'small')}</details>`;
  if(e.pass)h+=`<div class="tutor">${esc(e.pass)}</div>`;
- if(e.listen)h+=`<div class="listen"><button class="say lbig" data-say="${esc(e.listen)}" aria-label="Слушать">▶︎</button><button class="say lslow" data-slow="1" data-say="${esc(e.listen)}" aria-label="Медленно">0.6×</button></div>`;
+ if(e.listen)h+=`<div class="listen"><button class="say lbig" data-v="${e.v||''}" data-say="${esc(e.listen)}" aria-label="Слушать">▶︎</button><button class="say lslow" data-slow="1" data-v="${e.v||''}" data-say="${esc(e.listen)}" aria-label="Медленно">0.6×</button></div>`;
  if(e.big)h+=`<div class="prompt ${lc(e.big)}"><span>${esc(e.big)}</span>${e.say?`<button class="say" data-say="${esc(e.say)}" aria-label="Озвучить"><i class="ic spk"></i></button>`:''}</div>`;
  if(e.sent)h+=`<div class="sent${e.rd?' rd':''}">${esc(e.sent).replace('___','<span class="blank" id="blank">&nbsp;</span>').replace(/\[(.+?)\]/,'<span class="hl">$1</span>')}</div>`;
  if(e.hint)h+=`<div class="hint">${esc(e.hint)}</div>`;
  if(e.k==='choice')h+=`<div class="opts ${e.tf?'tf':''}">${e.opts.map((o,i)=>`<button class="opt ${lc(o)}" data-i="${i}">${esc(o)}</button>`).join('')}</div>`;
+ if(e.k==='fix')h+=`<div class="fxw" id="fxw">${e.words.map((w,i)=>`<button data-i="${i}">${esc(w)}</button>`).join('')}</div>`;
  if(e.k==='order')h+=`<div class="ans-line" id="al"></div><div class="bank" id="bank">${e.tiles.map((t,i)=>`<button class="tile" data-i="${i}">${esc(t)}</button>`).join('')}</div>`;
  if(e.nw)h+=`<button class="lnk" id="know" style="margin-top:14px">Я знаю это слово — убрать из урока</button>`;
  if(e.k==='type')h+=`<textarea id="ti" rows="${e.long?3:1}" autocapitalize="off" autocorrect="off" autocomplete="off" spellcheck="false" placeholder="Пиши по-английски…"></textarea>`;
  B.innerHTML=h;
- if(e.say)speak(e.say);if(e.listen)speak(e.listen);
+ if(e.say)speak(e.say);if(e.listen)speak(e.listen,0,e.v);
  if(e.nw)$('#know').onclick=()=>{S.srs[e.nw.key]={b:3,d:today()+INT[3]};save();const k=e.nw.key;L.q=L.q.filter((x,j)=>j<=L.i||x.key!==k);toast('Слово убрано из урока');next()};
  const cp=$('#ctxp');if(cp)cp.onclick=()=>{const i=cp.querySelector('i');if(i.textContent==='■'){stopAll();i.textContent='▶︎';return}i.textContent='■';playSeq(e.ctx.tx.s.map(s=>s.en),0,false,null,()=>{i.textContent='▶︎'})};
  const ps=$('#psg');if(ps)ps.onclick=ev=>{const p=ev.target.closest('p');if(p){speak(e.ctx.tx.s[+p.dataset.i].en);p.classList.toggle('show')}};
  if(e.k==='choice')B.querySelectorAll('.opt').forEach(b=>b.onclick=()=>{if(L.st.checked)return;B.querySelectorAll('.opt').forEach(x=>x.classList.remove('sel'));b.classList.add('sel');L.st.sel=e.opts[+b.dataset.i];const bl=$('#blank');if(bl)bl.textContent=L.st.sel;btn.disabled=false});
+ if(e.k==='fix')$('#fxw').onclick=ev=>{const b=ev.target.closest('button');if(!b||L.st.checked)return;$('#fxw').querySelectorAll('.sel').forEach(x=>x.classList.remove('sel'));b.classList.add('sel');L.st.sel=+b.dataset.i;btn.disabled=false};
  if(e.k==='order'){const al=$('#al'),bank=$('#bank');
   const draw=()=>{al.innerHTML=L.st.seq.map(i=>`<button class="tile" data-i="${i}">${esc(e.tiles[i])}</button>`).join('');btn.disabled=!L.st.seq.length};
   bank.onclick=ev=>{const t=ev.target.closest('.tile');if(!t||L.st.checked||t.classList.contains('used'))return;t.classList.add('used');L.st.seq.push(+t.dataset.i);draw()};
@@ -827,20 +830,21 @@ function showMatch(e,B,btn){const P=e.pairs,L2=shuf(P.map((p,i)=>i)),R=shuf(P.ma
   else{miss++;sfx(false);[sel,b].forEach(x=>{x.classList.remove('sel');x.classList.add('bad');setTimeout(()=>x.classList.remove('bad'),400)})}
   sel=null}}
 function check(){const e=L.q[L.i];if(L.st.checked)return;L.st.checked=true;
- const given=e.k==='choice'?L.st.sel:e.k==='order'?L.st.seq.map(i=>e.tiles[i]).join(' '):$('#ti').value;
- let ok=e.k==='choice'?given===e.ans:e.ans.split(' || ').some(a=>norm(a)===norm(given));
+ const given=e.k==='choice'?L.st.sel:e.k==='fix'?e.words[L.st.sel]:e.k==='order'?L.st.seq.map(i=>e.tiles[i]).join(' '):$('#ti').value;
+ let ok=e.k==='choice'?given===e.ans:e.k==='fix'?e.bad.includes(L.st.sel):e.ans.split(' || ').some(a=>norm(a)===norm(given));
  if(!ok&&e.k==='type'&&given&&!/Грамматика|Дрилл/.test(e.kind||'')){const t=e.ans.split(' || ').map(a=>typoOf(a,given)).find(Boolean);if(t){ok=true;e.note=`Засчитано, но есть опечатка — пишется «${t}»`}}
  if(e.k==='choice')$('#lb').querySelectorAll('.opt').forEach(b=>{const v=e.opts[+b.dataset.i];if(v===e.ans)b.classList.add('ok');else if(b.classList.contains('sel'))b.classList.add('bad')});
  if(e.k==='type')$('#ti').disabled=true;
+ if(e.k==='fix')$('#fxw').querySelectorAll('button').forEach((b,i)=>{if(e.bad.includes(i))b.classList.add('ok');else if(i===L.st.sel)b.classList.add('bad')});
  if(L.place){if(e.pt!==undefined)(L.pr[e.pt]=L.pr[e.pt]||[]).push(ok);if(e.bd!==undefined&&L_PL)plLog(e,ok,given===PL_IDK,L.pr)}
  else if(e.tt!==undefined){if(!e.retry)tqMark(e.tt,ok)}
- else if(!e.retry&&!e.free){grade(e.key,ok)}
+ else if(!e.retry&&!e.free){grade(e.key,ok);wkMark(e,ok)}
  if(!e.retry&&!e.free){L.done++;if(ok)L.ok++}
  if(e.free){if($('#know'))$('#know').remove();sfx(ok);if(e.sayAfter)speak(e.sayAfter);
   setFb(ok?'ok':'bad',ok?'Угадал':'Это слово значит',`${esc(e.nw.en)} — ${esc(e.nw.ru)}`);const b=$('#lbtn');b.textContent='Дальше';b.disabled=false;b.className='btn '+(ok?'ok':'bad');b.onclick=next;return}
  if(ok){L.xp+=L.test?2:1;sfx(true)}else{sfx(false);const b=e.alt&&!e.retry?{...e.alt,u:e.u}:e;if(!L.test&&(e.retry||0)<2)L.q.push({...b,retry:(e.retry||0)+1,opts:b.opts&&!b.tf?shuf(b.opts):b.opts,tiles:b.tiles&&shuf(b.tiles)})}
  if(!ok){const a0=e.ans.split(' || ')[0];if(!e.retry)(L.miss=L.miss||[]).push({q:e.mq||e.big||e.sent||e.listen||'',a:a0,g:given||'',w:e.why||WHYG[e.key]||''});
-  let fx='';if(e.k!=='choice'&&given)fx+=`<div class="fix"><small>Твой ответ</small><s>${esc(given)}</s><small>Правильно</small>${markDiff(a0,given)}</div>`;
+  let fx='';if(e.k!=='choice'&&e.k!=='fix'&&given)fx+=`<div class="fix"><small>Твой ответ</small><s>${esc(given)}</s><small>Правильно</small>${markDiff(a0,given)}</div>`;
   if(e.u&&e.u.th&&/Грамматика|Перевод|Фраза/.test(e.kind||''))fx+=`<details class="ctx rule"><summary>Вспомнить правило: ${esc(e.u.s)}</summary><div class="theory">${e.u.th}</div></details>`;
   if(fx)$('#lb').insertAdjacentHTML('beforeend',fx)}
  if(e.sayAfter)speak(e.sayAfter);
@@ -870,10 +874,10 @@ function finish(){stopAll();const acc=L.done?Math.round(L.ok/L.done*100):100;let
  if(L.place){bonus=10;info=applyPlacement(L.pr)}
  const gained=L.xp+bonus;addXP(gained);save();
  const sec=Math.round((Date.now()-L.t0)/1000);
- info=ieHook(L,acc)||info;
+ info=ieHook(L,acc)||info;if(L.label==='weak')info=wkDone(L);
  if(L.plan){if(!S.pl||S.pl.d!==today())S.pl={d:today()};S.pl[L.plan]=1;save()}
  if(L.label)S.act=Object.assign(S.act||{},{[L.label]:(S.act&&S.act[L.label]||0)+1});
- const head=L.hd?L.hd:L.place?(S.pbeg?'Твой уровень: начальный (A1)':`Твой уровень: ${S.plv}`):L.exam?(passed?`Экзамен ${L.exam} сдан`:'Экзамен пока не сдан'):L.cp!==undefined?(passed?'Контрольная сдана':'Пока не хватает'):L.place?'Тест на уровень пройден':L.label?{drill:'Дрилл пройден',talk:'Разговор окончен',dialog:'Диалог пройден',say:'Тренировка речи пройдена',err:'Ошибки разобраны'}[L.label]:L.test?(passed?'Юнит пройден':'Пока не хватает'):L.review?'Повторение готово':L.text?'Текст разобран':'Урок пройден';
+ const head=L.hd?L.hd:L.place?(S.pbeg?'Твой уровень: начальный (A1)':`Твой уровень: ${S.plv}`):L.exam?(passed?`Экзамен ${L.exam} сдан`:'Экзамен пока не сдан'):L.cp!==undefined?(passed?'Контрольная сдана':'Пока не хватает'):L.place?'Тест на уровень пройден':L.label?{drill:'Дрилл пройден',talk:'Разговор окончен',dialog:'Диалог пройден',say:'Тренировка речи пройдена',err:'Ошибки разобраны',weak:'Слабые места разобраны'}[L.label]:L.test?(passed?'Юнит пройден':'Пока не хватает'):L.review?'Повторение готово':L.text?'Текст разобран':'Урок пройден';
  $('#lb').innerHTML=`<div class="done">${L.place?`<div class="kind">Тест на уровень</div><div class="big">${S.plv}</div><h2>${head}</h2><div class="mut">сложность вопросов подстраивалась под твои ответы, поэтому важен не процент, а уровень, где ты стал ошибаться</div>`:passed?`<div class="finpic fin-near"></div><h2>${head}</h2><div class="mut">верных ответов: ${acc}%</div>`:`<div class="big">${acc}<small>%</small></div><h2>${head}</h2><div class="mut">верных ответов</div>`}
  <div class="done-stats"><div><b>+${gained}</b><span>XP</span></div><div><b>${L.ok}/${L.done}</b><span>заданий</span></div><div><b>${Math.floor(sec/60)}:${String(sec%60).padStart(2,'0')}</b><span>время</span></div></div>
  ${info?`<p class="mut">${info}</p>`:''}
@@ -951,7 +955,7 @@ function vHome(){const nw=isNew(),st=streak(),tx=todayXP(),due=dueKeys().length,
  else if(nx&&nx.ex)h+=`<div class="nx">Уровень ${nx.ex} пройден</div><div class="nt">Экзамен ${nx.ex}<small style="display:block;font:14px var(--sans);color:var(--mut);margin-top:2px">${EXF[nx.ex]}</small></div><button class="go" onclick="openExam('${nx.ex}')">Перейти к экзамену</button>`;
  else h+=`<div class="nt">Курс пройден</div><button class="go" onclick="go('review')">Повторять</button>`;
  h+=`${nw?'':`<p style="margin:14px 0 0;font-size:13px;color:var(--mut)">${left?`До конца C1: ${left} ${left%10===1&&left!==11?'юнит':left%10>=2&&left%10<=4&&(left<10||left>20)?'юнита':'юнитов'}, контрольные и экзамены`:'Все юниты пройдены'}</p></section>`}
- ${ne?`<button class="card rowcard" onclick="errSheet()"><span class="num" style="color:var(--bad)">${ne}</span><div><b>Работа над ошибками</b><small>задания, где ты ошибся — исчезнут после двух верных ответов</small></div><span class="arr">›</span></button>`:''}
+ ${wkRow()||(ne?`<button class="card rowcard" onclick="errSheet()"><span class="num" style="color:var(--bad)">${ne}</span><div><b>Работа над ошибками</b><small>задания, где ты ошибся — исчезнут после двух верных ответов</small></div><span class="arr">›</span></button>`:'')}
  ${due?`<button class="card rowcard" onclick="go('review')"><span class="num">${due}</span><div><b>Пора повторить</b><small>слова и фразы, которые начинают забываться</small></div><span class="arr">›</span></button>`:''}
  ${backupDue()?`<button class="card rowcard" onclick="exportData()"><span class="num">⤓</span><div><b>Сохрани копию прогресса</b><small>${S.bk?`последняя — ${today()-S.bk} дн. назад`:'ещё ни разу не сохранял'}. Файл в «Файлы» или iCloud Drive</small></div><span class="arr">›</span></button>`:''}
  ${planHTML()}
@@ -1009,16 +1013,20 @@ function wordRow(w,del){return`<div class="wr" data-say="${esc(w.en)}"><span cla
 function vReview(){const due=dueKeys(),keys=Object.keys(S.srs).filter(item),weak=keys.filter(k=>S.srs[k].b===0);
  const learned=keys.filter(k=>S.srs[k].b>=3).length;
  $('#view').innerHTML=`<header class="top"><div><div class="hello">Повторение, дрилл, разговор</div><h1>Практика</h1></div></header>
- <div class="today"><div class="row"><span>На сегодня</span><span>выучено надолго: ${learned}</span></div><div class="nt" style="margin-top:8px">${due.length?`${due.length} ${due.length%10===1&&due.length%100!==11?'карточка':'карточек'} к повторению`:'Всё повторено'}</div>
+ <div class="today"><div class="row"><span>На сегодня</span><span>выучено надолго: ${learned}</span></div><div class="nt" style="margin-top:8px">${due.length?`${due.length} ${due.length%10===1&&due.length%100!==11?'карточка':due.length%10>=2&&due.length%10<=4&&(due.length%100<10||due.length%100>20)?'карточки':'карточек'} к повторению`:'Всё повторено'}</div>
  <p style="margin:-6px 0 14px;opacity:.75;font-size:14px">${due.length?'Это то, что ты начинаешь забывать — самое время вспомнить.':'Новые повторы появятся завтра. Можно потренироваться свободно.'}</p>
  ${due.length?`<button class="go" onclick="startReview(dueKeys().slice(0,15))">Повторить ${Math.min(15,due.length)}</button>`:''}</div>
+ ${wkRow()}
  <div class="sec">Тренажёры</div>
  <div class="trn"><button onclick="trainer('gen')"><b>Грамматика без конца</b><small>новые предложения каждый раз</small></button>
  <button onclick="trainer('shadow')"><b>Шэдоуинг</b><small>${canRec()?'записываешь себя и сравниваешь':'повторяешь за диктором'}</small></button>
  <button onclick="trainer('speak')"><b>Произношение</b><small>${canMic()?'говоришь в микрофон':'слушаешь и повторяешь'}</small></button>
  <button onclick="trainer('dict')"><b>Диктант</b><small>слышишь и пишешь</small></button>
  <button onclick="trainer('fill')"><b>Пропуски</b><small>слово в предложении</small></button>
- <button onclick="trainer('match')"><b>Пары</b><small>слово и перевод</small></button></div>
+ <button onclick="trainer('match')"><b>Пары</b><small>слово и перевод</small></button>
+ <button onclick="trainer('fix')"><b>Найди ошибку</b><small>одно слово в предложении неверное</small></button>
+ <button onclick="trainer('hear')"><b>Ответь на слух</b><small>слышишь вопрос, выбираешь ответ</small></button>
+ <button class="wide" onclick="trainer('sit')"><b>Что сказать</b><small>ситуации: кафе, отель, врач, работа</small></button></div>
  <div class="sec">Разговорная практика</div>
  <button class="card rowcard" onclick="startSay()"><span class="num">RU</span><div><b>Скажи по-английски</b><small>видишь фразу по-русски и говоришь её вслух</small></div><span class="arr">›</span></button>
  <button class="card rowcard" onclick="startTalk()"><span class="num">?</span><div><b>Вопросы о себе</b><small>отвечаешь вслух, потом слышишь пример ответа</small></div><span class="arr">›</span></button>
@@ -1046,6 +1054,7 @@ function trainer(kind){/* берём изученное; если ещё нич�
  if(kind==='match')q=[exMatch(ws),exMatch(ws),exMatch(ws)];
  if(kind==='shadow'){const ts=opened.filter(u=>u.tx).flatMap(u=>u.tx.s);q=[...shuf(ts).slice(0,5).map(x=>exShadow(x.en,x.ru)),...shuf(os).slice(0,3).map(o=>exShadow(o.en,o.ru))]}
  if(kind==='gen'){const gu=opened.filter(u=>GEN[u.id]),last=gu.slice(-3);q=gu.length?[...last.flatMap(u=>genItems(u,3).map(g=>({...exGramT(g),u}))),...shuf(gu).slice(0,6).flatMap(u=>genItems(u,1).map(g=>({...exGramT(g),u})))].slice(0,15):[]}
+ if(/^(fix|hear|sit)$/.test(kind))q=newTrainer(kind);
  if(kind==='hard')q=hardWords().slice(0,10).map(w=>exSpeak(w,'',null,'Скажи слово чётко'));
  startLesson({q:shuf(q),review:1})}
 
@@ -1106,8 +1115,8 @@ function vMe(){const keys=Object.keys(S.srs).filter(item);const words=keys.filte
  <div class="grid"><div class="stat"><b>${streak()}</b><span>${days(streak())} подряд, рекорд ${S.best}</span></div><div class="stat"><b>${S.xp}</b><span>XP всего</span></div>
  <div class="stat"><b>${learned}<small style="font-size:16px"> / ${words.length}</small></b><span>слов выучено надолго</span></div><div class="stat"><b>${acc}%</b><span>точность ответов</span></div></div>
  ${lvlTiles((nextStep()||{b:{lvl:'C1'}}).b.lvl,l=>pc(UNITS.filter(u=>u.lvl===l)))}
+ ${wkCard()}
  <p class="mut" style="margin:0 2px 4px;font-size:14px">Юнитов пройдено: ${done} из ${UNITS.length}, контрольных: ${BLOCKS.filter(b=>cpPass(b.i)).length} из ${BLOCKS.length}${Object.keys(LV).filter(l=>exBest(l)!==undefined).map(l=>`. Экзамен ${l}: ${exBest(l)}%${exPass(l)?', сдан':''}`).join('')}</p>
- ${ieScoreHTML()}
  <div class="card"><b>Достижения</b> <small>${ACH.filter(a=>a[3]()).length} из ${ACH.length}</small><div class="badges">${ACH.map(a=>`<div class="bdg ${a[3]()?'on':''}"><b>${a[0]}</b>${esc(a[1])}<br><small>${esc(a[2])}</small></div>`).join('')}</div></div>
  <div class="card"><b>XP за неделю</b><div class="bars">${ds.map(d=>`<div><small>${d[1]||''}</small><i class="${d[1]?(d[1]>=S.goal?'g':''):'z'}" style="height:${Math.max(3,d[1]/mx*86)}px"></i><small class="mut">${d[0]}</small></div>`).join('')}</div><small>светлым — дни, когда цель выполнена</small></div>
  <div class="card"><b>Цель на день</b><div class="seg">${[10,20,30,50].map(g=>`<button class="${S.goal===g?'on':''}" onclick="S.goal=${g};save();render()">${g} XP</button>`).join('')}</div><small style="display:block;margin-top:8px">${{10:'Лёгкая, около 5 минут',20:'Обычная, около 10 минут',30:'Серьёзная, около 15 минут',50:'Интенсив, около 25 минут'}[S.goal]||''}</small></div>
